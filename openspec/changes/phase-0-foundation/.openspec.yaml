@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-18
+goal: 建立 Posture 工程骨架并完成四项关键技术验证
+affected_areas:
+  - ios-app
+  - project-scaffolding
+skip_specs: true

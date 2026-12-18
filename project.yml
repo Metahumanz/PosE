@@ -1,0 +1,80 @@
+name: Posture
+options:
+  bundleIdPrefix: com.metahumanz
+  deploymentTarget:
+    iOS: "27.0"
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.0"
+    DEVELOPMENT_TEAM: 9MX9UVFPJK
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Posture:
+    type: application
+    platform: iOS
+    sources:
+      - path: Posture
+        excludes:
+          - Info.plist
+    info:
+      path: Posture/Info.plist
+      properties:
+        CFBundleDisplayName: Posture
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: 用于实时坐姿监测与工作环境测量，画面仅在本机处理，不会上传云端。
+        UIRequiredDeviceCapabilities:
+          - arm64
+          - arkit
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.metahumanz.Posture
+        PRODUCT_NAME: Posture
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+
+  PostureTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PostureTests
+    dependencies:
+      - target: Posture
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.metahumanz.PostureTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Posture.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Posture"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Posture:
+    build:
+      targets:
+        Posture: all
+        PostureTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - PostureTests
