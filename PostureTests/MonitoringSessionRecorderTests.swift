@@ -1,0 +1,86 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import Posture
+
+@Suite("MonitoringSessionRecorder")
+@MainActor
+struct MonitoringSessionRecorderTests {
+    @Test("记录会话帧计数、异常片段并持久化")
+    func recordsSessionAndEpisodes() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 1_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .demo)
+        for _ in 0..<5 { recorder.recordFrame(state: .normal) }
+        recorder.recordFrame(state: .suspect(.forwardHead))
+        recorder.recordFrame(state: .confirmed(.forwardHead))
+
+        let info = AbnormalEpisodeInfo(
+            postureClass: .forwardHead,
+            startedAt: 10,
+            confirmedAt: 16,
+            endedAt: 20,
+            peakAngleDegrees: 8
+        )
+        recorder.episodeConfirmed(info)
+        recorder.episodeRecovered(info)
+        recorder.finish(at: start.addingTimeInterval(30))
+
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        #expect(sessions.count == 1)
+        let session = try #require(sessions.first)
+        #expect(session.totalFrames == 7)
+        #expect(session.standardFrames == 5)
+        #expect(session.suspectFrames == 1)
+        #expect(session.confirmedFrames == 1)
+        #expect(session.confirmedEpisodeCount == 1)
+        #expect(session.source == .demo)
+        #expect(session.endedAt == start.addingTimeInterval(30))
+        #expect(session.episodes.count == 1)
+
+        let episode = try #require(session.episodes.first)
+        #expect(episode.postureClass == .forwardHead)
+        #expect(episode.startedAt == start.addingTimeInterval(10))
+        #expect(episode.confirmedAt == start.addingTimeInterval(16))
+        #expect(episode.endedAt == start.addingTimeInterval(20))
+        #expect(episode.peakAngleDegrees == 8)
+        #expect(abs(episode.duration - 10) < 0.001)
+    }
+
+    @Test("结束时会话中未恢复的异常片段以结束时间收尾")
+    func finishClosesActiveEpisode() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 2_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .demo)
+        recorder.episodeConfirmed(AbnormalEpisodeInfo(
+            postureClass: .trunkLean,
+            startedAt: 2,
+            confirmedAt: 8,
+            endedAt: nil,
+            peakAngleDegrees: 27.5
+        ))
+        let finishDate = start.addingTimeInterval(40)
+        recorder.finish(at: finishDate)
+
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        let session = try #require(sessions.first)
+        #expect(session.endedAt == finishDate)
+        let episode = try #require(session.episodes.first)
+        #expect(episode.postureClass == .trunkLean)
+        #expect(episode.endedAt == finishDate)
+        #expect(episode.peakAngleDegrees == 27.5)
+    }
+
+    private func makeContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: MonitoringSessionRecord.self, PostureEpisodeRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+    }
+}

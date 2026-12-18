@@ -1,6 +1,8 @@
-# Posture（Phase 0）
+# Posture（Phase 1）
 
-原生 iOS 个人坐姿及工作环境管理应用。当前为 Phase 0：工程骨架 + 四项技术验证（摄像头 + Vision、ARKit 测距、Foundation Models、Siri App Intent）。
+原生 iOS 个人坐姿及工作环境管理应用。Phase 0 完成工程骨架与四项技术验证（真机验证后置）；Phase 1 完成模拟器优先的姿态监测业务：
+输入源抽象（摄像头 / 演示数据源 / 录制视频）、个人校准、姿态分类（颈部前倾、躯干倾斜）、持续时间状态机、TTS 语音提醒、监测会话与 SwiftData 持久化。
+AR 测量、Foundation Models、Siri AI Tool 仍为 Phase 0 骨架，待后续阶段完善与真机验收。
 
 ## 环境要求
 
@@ -32,7 +34,18 @@ xcrun devicectl device install app --device <UDID> \
 
 # 规格校验
 openspec validate --specs && openspec validate phase-0-foundation
+# Phase 1 已完成并归档：openspec/changes/archive/2026-12-19-phase-1-posture-monitor
+
+# 真实图片 / 测试视频算法验证（macOS 宿主，复用生产源码）
+./Scripts/verify_pose_pipeline.sh
 ```
+
+## 验证分层
+
+- 模拟器单元测试：分类器、校准、状态机、演示序列、SwiftData 内存持久化；iOS 模拟器无 Vision 人体姿态计算设备，两项 Vision 测试在模拟器自动跳过、真机启用。
+- 实际算法验证：`Scripts/verify_pose_pipeline.sh` 用真实图片（PoseMon 开源样本，见 `PostureTests/Fixtures/NOTICE.txt`）与由其合成的测试视频跑生产 Vision 适配层 + 分类器。
+- 模拟器 UI：默认使用带“演示数据源 · 模拟关键点”标识的演示输入，自动循环标准/颈部前倾/躯干倾斜/无人场景。
+- 真机验证：待验证（不阻塞开发）。
 
 ## 文档
 

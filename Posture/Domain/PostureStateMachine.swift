@@ -1,0 +1,208 @@
+import Foundation
+
+enum PostureMonitorState: Equatable, Sendable {
+    case noPerson
+    case detecting
+    case normal
+    case suspect(PostureClass)
+    case confirmed(PostureClass)
+
+    var displayName: String {
+        switch self {
+        case .noPerson: "未检测到人体"
+        case .detecting: "检测中"
+        case .normal: "姿态良好"
+        case .suspect(let postureClass): "\(postureClass.displayName)（疑似）"
+        case .confirmed(let postureClass): "\(postureClass.displayName)（确认异常）"
+        }
+    }
+
+    var abnormalClass: PostureClass? {
+        switch self {
+        case .suspect(let postureClass), .confirmed(let postureClass): postureClass
+        default: nil
+        }
+    }
+
+    var isConfirmedAbnormal: Bool {
+        if case .confirmed = self { return true }
+        return false
+    }
+}
+
+extension PostureMonitorState: Codable {}
+
+/// 已确认（或已结束）的异常片段，时间均为相对数据源起点的秒数。
+struct AbnormalEpisodeInfo: Equatable, Sendable {
+    let postureClass: PostureClass
+    let startedAt: TimeInterval
+    let confirmedAt: TimeInterval
+    let endedAt: TimeInterval?
+    let peakAngleDegrees: Double?
+}
+
+enum PostureEvent: Equatable, Sendable {
+    /// 异常首次达到确认阈值（播报提醒 + 持久化）
+    case confirmed(AbnormalEpisodeInfo)
+    /// 已确认异常结束（正向反馈 + 持久化收尾）
+    case recovered(AbnormalEpisodeInfo)
+}
+
+struct StateMachineStep: Equatable, Sendable {
+    let state: PostureMonitorState
+    let events: [PostureEvent]
+}
+
+/// 基于持续时间的姿态去抖状态机：
+/// 连续异常达到 suspectDuration 进入疑似，达到 confirmDuration 确认并仅触发一次事件；
+/// 已确认后需连续正常达到 recoveryDuration 才恢复并触发一次 recovered 事件。
+struct PostureStateMachine: Sendable {
+    let thresholds: PostureThresholds
+
+    private(set) var state: PostureMonitorState = .noPerson
+
+    private var activeClass: PostureClass?
+    private var episodeStart: TimeInterval?
+    private var confirmedAt: TimeInterval?
+    private var peakAngle: Double?
+    private var normalRunStart: TimeInterval?
+
+    init(thresholds: PostureThresholds = .default) {
+        self.thresholds = thresholds
+    }
+
+    mutating func reset() {
+        state = .noPerson
+        activeClass = nil
+        episodeStart = nil
+        confirmedAt = nil
+        peakAngle = nil
+        normalRunStart = nil
+    }
+
+    mutating func step(_ classification: PostureClassification, at time: TimeInterval) -> StateMachineStep {
+        var events: [PostureEvent] = []
+
+        switch classification {
+        case .noPerson:
+            if let ended = finishEpisode(endedAt: time) {
+                events.append(.recovered(ended))
+            }
+            clearEpisode()
+            state = .noPerson
+
+        case .insufficientData:
+            if let ended = finishEpisode(endedAt: time) {
+                events.append(.recovered(ended))
+            }
+            clearEpisode()
+            state = .detecting
+
+        case .posture(let postureClass, let metrics):
+            if postureClass == .standard {
+                events.append(contentsOf: handleStandard(at: time))
+            } else {
+                events.append(contentsOf: handleAbnormal(postureClass, metrics: metrics, at: time))
+            }
+        }
+
+        return StateMachineStep(state: state, events: events)
+    }
+
+    private mutating func handleStandard(at time: TimeInterval) -> [PostureEvent] {
+        guard activeClass != nil else {
+            state = .normal
+            return []
+        }
+
+        if confirmedAt != nil {
+            if normalRunStart == nil {
+                normalRunStart = time
+            }
+            if let normalStart = normalRunStart, time - normalStart >= thresholds.recoveryDuration {
+                var events: [PostureEvent] = []
+                if let ended = finishEpisode(endedAt: normalStart) {
+                    events.append(.recovered(ended))
+                }
+                clearEpisode()
+                state = .normal
+                return events
+            }
+            if let activeClass {
+                state = .confirmed(activeClass)
+            }
+            return []
+        }
+
+        // 尚未确认：正常帧直接取消疑似片段
+        clearEpisode()
+        state = .normal
+        return []
+    }
+
+    private mutating func handleAbnormal(
+        _ postureClass: PostureClass,
+        metrics: PostureMetrics,
+        at time: TimeInterval
+    ) -> [PostureEvent] {
+        normalRunStart = nil
+        let angle = metrics.trunkLeanDegrees
+
+        if activeClass == postureClass, let start = episodeStart {
+            if let angle {
+                peakAngle = max(peakAngle ?? angle, angle)
+            }
+            let duration = time - start
+            if confirmedAt != nil {
+                state = .confirmed(postureClass)
+                return []
+            }
+            if duration >= thresholds.confirmDuration {
+                confirmedAt = time
+                let episode = AbnormalEpisodeInfo(
+                    postureClass: postureClass,
+                    startedAt: start,
+                    confirmedAt: time,
+                    endedAt: nil,
+                    peakAngleDegrees: peakAngle
+                )
+                state = .confirmed(postureClass)
+                return [.confirmed(episode)]
+            }
+            state = duration >= thresholds.suspectDuration ? .suspect(postureClass) : .normal
+            return []
+        }
+
+        // 首次异常或异常类别切换：如已有已确认片段先收尾
+        var events: [PostureEvent] = []
+        if activeClass != nil, let ended = finishEpisode(endedAt: time) {
+            events.append(.recovered(ended))
+        }
+        activeClass = postureClass
+        episodeStart = time
+        confirmedAt = nil
+        peakAngle = angle
+        normalRunStart = nil
+        state = thresholds.suspectDuration <= 0 ? .suspect(postureClass) : .normal
+        return events
+    }
+
+    private func finishEpisode(endedAt: TimeInterval) -> AbnormalEpisodeInfo? {
+        guard let activeClass, let episodeStart, let confirmedAt else { return nil }
+        return AbnormalEpisodeInfo(
+            postureClass: activeClass,
+            startedAt: episodeStart,
+            confirmedAt: confirmedAt,
+            endedAt: endedAt,
+            peakAngleDegrees: peakAngle
+        )
+    }
+
+    private mutating func clearEpisode() {
+        activeClass = nil
+        episodeStart = nil
+        confirmedAt = nil
+        peakAngle = nil
+        normalRunStart = nil
+    }
+}

@@ -1,15 +1,12 @@
 import SwiftUI
-import Vision
 
 struct PoseOverlayView: View {
-    let detection: PoseDetection?
-    /// 定向后画面宽/高
-    let imageAspect: CGFloat
+    let frame: PoseFrame?
     let isMirrored: Bool
 
     private static let minimumConfidence: Float = 0.3
 
-    private static let bones: [(HumanBodyPoseObservation.JointName, HumanBodyPoseObservation.JointName)] = [
+    private static let bones: [(PoseJointName, PoseJointName)] = [
         (.nose, .neck),
         (.leftEye, .nose), (.rightEye, .nose),
         (.leftEar, .leftEye), (.rightEar, .rightEye),
@@ -25,9 +22,9 @@ struct PoseOverlayView: View {
 
     var body: some View {
         Canvas { context, size in
-            guard let detection else { return }
+            guard let frame, !frame.joints.isEmpty else { return }
             let jointMap = Dictionary(
-                uniqueKeysWithValues: detection.joints
+                uniqueKeysWithValues: frame.joints
                     .filter { $0.confidence >= Self.minimumConfidence }
                     .map { ($0.name, $0) }
             )
@@ -35,8 +32,8 @@ struct PoseOverlayView: View {
             for (start, end) in Self.bones {
                 guard let a = jointMap[start], let b = jointMap[end] else { continue }
                 var path = Path()
-                path.move(to: viewPoint(a.location, in: size))
-                path.addLine(to: viewPoint(b.location, in: size))
+                path.move(to: viewPoint(a.location, in: size, aspect: frame.imageAspect))
+                path.addLine(to: viewPoint(b.location, in: size, aspect: frame.imageAspect))
                 context.stroke(
                     path,
                     with: .color(.green.opacity(0.9)),
@@ -45,7 +42,7 @@ struct PoseOverlayView: View {
             }
 
             for joint in jointMap.values {
-                let point = viewPoint(joint.location, in: size)
+                let point = viewPoint(joint.location, in: size, aspect: frame.imageAspect)
                 let rect = CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)
                 context.fill(Path(ellipseIn: rect), with: .color(.yellow))
             }
@@ -53,13 +50,13 @@ struct PoseOverlayView: View {
         .allowsHitTesting(false)
     }
 
-    private func viewPoint(_ normalized: CGPoint, in size: CGSize) -> CGPoint {
+    private func viewPoint(_ normalized: CGPoint, in size: CGSize, aspect: CGFloat) -> CGPoint {
         let x = isMirrored ? 1 - normalized.x : normalized.x
         let y = 1 - normalized.y // Vision 原点在左下，视图原点在左上
 
         // 与 AVCaptureVideoPreviewLayer 的 resizeAspectFill 保持一致
-        let scale = max(size.width / imageAspect, size.height)
-        let scaledWidth = imageAspect * scale
+        let scale = max(size.width / aspect, size.height)
+        let scaledWidth = aspect * scale
         let scaledHeight = scale
         let originX = (size.width - scaledWidth) / 2
         let originY = (size.height - scaledHeight) / 2

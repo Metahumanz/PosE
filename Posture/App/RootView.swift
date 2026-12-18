@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct RootView: View {
@@ -26,4 +27,5 @@ struct RootView: View {
     RootView()
         .environment(AppRouter.shared)
         .environment(AppSettings.shared)
+        .modelContainer(for: [MonitoringSessionRecord.self, PostureEpisodeRecord.self], inMemory: true)
 }

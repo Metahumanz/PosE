@@ -1,126 +1,271 @@
 import AVFoundation
-import CoreMedia
-import CoreVideo
 import Observation
-
-private struct PixelBufferBox: @unchecked Sendable {
-    let buffer: CVPixelBuffer
-}
-
-private struct SampleBufferBox: @unchecked Sendable {
-    let buffer: CMSampleBuffer
-}
+import QuartzCore
+import SwiftData
 
 @MainActor
 @Observable
 final class PoseMonitorViewModel {
-    @ObservationIgnored let session = AVCaptureSession()
-    @ObservationIgnored private var camera: CameraService?
-    @ObservationIgnored private let detector = PoseDetectionService()
+    enum MonitorInput: String, CaseIterable, Identifiable {
+        case demo
+        case camera
 
-    private(set) var authorizationStatus: AVAuthorizationStatus
-    private(set) var detection: PoseDetection?
-    private(set) var analysis = PostureAnalysis(state: .noPerson, trunkAngleDegrees: nil)
-    private(set) var jointCount = 0
-    private(set) var framesPerSecond: Double = 0
-    private(set) var imageAspect: CGFloat = 9.0 / 16.0
-    private(set) var isFrontCamera = true
-    private(set) var isRunning = false
-    var errorMessage: String?
+        var id: String { rawValue }
 
-    @ObservationIgnored private var isProcessingFrame = false
-    @ObservationIgnored private var lastFrameTimestamp: CFTimeInterval?
-    @ObservationIgnored private var lastSnapshotDate = Date.distantPast
-
-    init() {
-        authorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
-    }
-
-    func start() async {
-        if authorizationStatus == .notDetermined {
-            let granted = await AVCaptureDevice.requestAccess(for: .video)
-            authorizationStatus = granted ? .authorized : .denied
-        }
-        guard authorizationStatus == .authorized else { return }
-        guard camera == nil else { return }
-
-        isFrontCamera = AVCaptureDevice.default(
-            .builtInWideAngleCamera, for: .video, position: .front
-        ) != nil
-
-        let camera = CameraService(session: session) { [weak self] sampleBuffer in
-            let box = SampleBufferBox(buffer: sampleBuffer)
-            Task { @MainActor in
-                self?.process(sampleBuffer: box.buffer)
+        var title: String {
+            switch self {
+            case .demo: "演示数据源"
+            case .camera: "摄像头"
             }
         }
-        self.camera = camera
-        await camera.start()
+    }
+
+    static var defaultInput: MonitorInput {
+        #if targetEnvironment(simulator)
+        .demo
+        #else
+        .camera
+        #endif
+    }
+
+    private(set) var input: MonitorInput = PoseMonitorViewModel.defaultInput
+
+    var demoScenario: DemoScenario = .auto {
+        didSet {
+            (source as? DemoPoseFrameSource)?.scenario = demoScenario
+        }
+    }
+
+    private(set) var authorizationStatus: AVAuthorizationStatus
+    private(set) var cameraSession: AVCaptureSession?
+    private(set) var currentFrame: PoseFrame?
+    private(set) var state: PostureMonitorState = .noPerson
+    private(set) var metrics: PostureMetrics = .empty
+    private(set) var isRunning = false
+    private(set) var isCalibrating = false
+    private(set) var calibrationProgress = CalibrationProgress(
+        collectedFrames: 0,
+        requiredFrames: 20,
+        rejectedFrames: 0
+    )
+    private(set) var framesPerSecond: Double = 0
+    private(set) var isFrontCamera = true
+    private(set) var imageAspect: CGFloat = 9.0 / 16.0
+    var errorMessage: String?
+    private(set) var sessionRevision = 0
+
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let speechPlayer: SpeechReminderPlaying
+    @ObservationIgnored private var source: PoseFrameSource?
+    @ObservationIgnored private var stateMachine = PostureStateMachine()
+    @ObservationIgnored private var recorder: MonitoringSessionRecorder?
+    @ObservationIgnored private var collector = CalibrationCollector()
+    @ObservationIgnored private var lastFrameTimestamp: TimeInterval?
+    @ObservationIgnored private var lastSnapshotDate = Date.distantPast
+    @ObservationIgnored private var lastRecordedState: PostureMonitorState?
+    @ObservationIgnored private var didAutoStart = false
+
+    init(settings: AppSettings = .shared, speechPlayer: SpeechReminderPlaying? = nil) {
+        self.settings = settings
+        self.speechPlayer = speechPlayer ?? SpeechReminderPlayer()
+        self.authorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    }
+
+    func autoStartIfNeeded(modelContext: ModelContext) async {
+        guard !didAutoStart else { return }
+        didAutoStart = true
+        await start(modelContext: modelContext)
+    }
+
+    func start(modelContext: ModelContext) async {
+        guard !isRunning else { return }
+        errorMessage = nil
+
+        if input == .camera {
+            if authorizationStatus == .notDetermined {
+                let granted = await AVCaptureDevice.requestAccess(for: .video)
+                authorizationStatus = granted ? .authorized : .denied
+            }
+            guard authorizationStatus == .authorized else { return }
+            guard CameraPoseFrameSource.hasCameraDevice else {
+                errorMessage = "当前环境没有可用摄像头，请切换到演示数据源体验完整流程。"
+                return
+            }
+        }
+
+        let newSource = makeSource(for: input)
+        source = newSource
+        newSource.onFrame = { [weak self] frame in
+            self?.handle(frame)
+        }
+
+        stateMachine.reset()
+        collector.reset()
+        isCalibrating = false
+        calibrationProgress = collector.progress
+        lastFrameTimestamp = nil
+        framesPerSecond = 0
+        lastRecordedState = nil
+        state = .noPerson
+        currentFrame = nil
+        metrics = .empty
+
+        let sessionRecorder = MonitoringSessionRecorder(context: modelContext)
+        sessionRecorder.start(source: newSource.kind)
+        recorder = sessionRecorder
+
+        await newSource.start()
         isRunning = true
     }
 
     func stop() {
-        camera?.stop()
+        let wasActive = isRunning || source != nil
+        source?.stop()
+        source?.onFrame = nil
+        source = nil
+        cameraSession = nil
+        recorder?.finish()
+        recorder = nil
+        speechPlayer.stop()
+        stateMachine.reset()
+        collector.reset()
+        isCalibrating = false
+        calibrationProgress = collector.progress
         isRunning = false
+        state = .noPerson
+        currentFrame = nil
+        metrics = .empty
+        framesPerSecond = 0
+        lastFrameTimestamp = nil
+        if wasActive {
+            sessionRevision += 1
+        }
     }
 
-    private func process(sampleBuffer: CMSampleBuffer) {
-        guard !isProcessingFrame,
-              let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+    func setInput(_ newInput: MonitorInput, modelContext: ModelContext) async {
+        guard newInput != input else { return }
+        let wasRunning = isRunning
+        stop()
+        input = newInput
+        if wasRunning {
+            await start(modelContext: modelContext)
+        }
+    }
+
+    func setDemoScenario(_ scenario: DemoScenario) {
+        demoScenario = scenario
+    }
+
+    func toggleCalibration() {
+        if isCalibrating {
+            cancelCalibration()
             return
         }
-        isProcessingFrame = true
+        collector = CalibrationCollector()
+        calibrationProgress = collector.progress
+        isCalibrating = true
+        errorMessage = nil
+    }
 
-        let bufferWidth = CVPixelBufferGetWidth(pixelBuffer)
-        let bufferHeight = CVPixelBufferGetHeight(pixelBuffer)
-        let aspect = bufferHeight > 0 ? CGFloat(bufferWidth) / CGFloat(bufferHeight) : 9.0 / 16.0
-        let box = PixelBufferBox(buffer: pixelBuffer)
-        let detector = detector
+    private func cancelCalibration() {
+        isCalibrating = false
+        collector.reset()
+        calibrationProgress = collector.progress
+        stateMachine.reset()
+        state = .noPerson
+    }
 
-        Task { [weak self] in
-            do {
-                let detection = try await detector.detect(in: box.buffer)
-                await MainActor.run {
-                    self?.apply(detection: detection, imageAspect: aspect)
+    private func makeSource(for input: MonitorInput) -> PoseFrameSource {
+        if input == .camera {
+            let cameraSource = CameraPoseFrameSource()
+            cameraSession = cameraSource.session
+            isFrontCamera = cameraSource.isFrontCamera
+            return cameraSource
+        }
+        cameraSession = nil
+        isFrontCamera = false
+        let demoSource = DemoPoseFrameSource()
+        demoSource.scenario = demoScenario
+        return demoSource
+    }
+
+    private func handle(_ frame: PoseFrame) {
+        currentFrame = frame
+        imageAspect = frame.imageAspect
+        updateFPS(at: frame.timestamp)
+
+        let classifier = PostureClassifier(calibration: settings.calibration)
+        let frameMetrics = classifier.metrics(from: frame)
+        metrics = frameMetrics
+
+        if isCalibrating {
+            collector.add(frameMetrics)
+            calibrationProgress = collector.progress
+            if collector.isComplete {
+                completeCalibration()
+            }
+            return
+        }
+
+        let classification = classifier.classify(frame)
+        let step = stateMachine.step(classification, at: frame.timestamp)
+        state = step.state
+
+        recorder?.recordFrame(state: step.state)
+
+        for event in step.events {
+            switch event {
+            case .confirmed(let info):
+                recorder?.episodeConfirmed(info)
+                if settings.voiceReminderEnabled {
+                    speechPlayer.speak(PosturePhrases.reminder(for: info.postureClass))
                 }
-            } catch {
-                await MainActor.run {
-                    self?.errorMessage = error.localizedDescription
+            case .recovered(let info):
+                recorder?.episodeRecovered(info)
+                if settings.voiceReminderEnabled {
+                    speechPlayer.speak(PosturePhrases.recovery(for: info.postureClass))
                 }
             }
-            await MainActor.run {
-                self?.isProcessingFrame = false
-            }
+        }
+
+        let now = Date()
+        if step.state != lastRecordedState || now.timeIntervalSince(lastSnapshotDate) >= 1 {
+            lastRecordedState = step.state
+            lastSnapshotDate = now
+            settings.record(
+                PostureSnapshot(
+                    date: now,
+                    state: step.state,
+                    jointCount: frameMetrics.validJointCount,
+                    trunkAngleDegrees: frameMetrics.trunkLeanDegrees,
+                    headForwardRatio: frameMetrics.headForwardRatio
+                )
+            )
         }
     }
 
-    private func apply(detection: PoseDetection?, imageAspect: CGFloat) {
-        self.detection = detection
-        self.imageAspect = imageAspect
+    private func completeCalibration() {
+        guard let calibration = collector.makeCalibration() else {
+            isCalibrating = false
+            collector.reset()
+            calibrationProgress = collector.progress
+            errorMessage = "校准失败：未采集到足够有效帧，请保持上半身完整入镜后重试。"
+            return
+        }
+        settings.setCalibration(calibration)
+        isCalibrating = false
+        collector.reset()
+        calibrationProgress = collector.progress
+        stateMachine.reset()
+        state = .noPerson
+        metrics = .empty
         errorMessage = nil
-
-        analysis = PostureAnalyzer.analyze(detection, imageAspect: imageAspect)
-        jointCount = detection?.joints.filter { $0.confidence >= 0.3 }.count ?? 0
-
-        updateFPS()
-
-        let now = Date()
-        guard now.timeIntervalSince(lastSnapshotDate) >= 1 else { return }
-        lastSnapshotDate = now
-        let snapshot = PostureSnapshot(
-            date: now,
-            state: analysis.state,
-            jointCount: jointCount,
-            trunkAngleDegrees: analysis.trunkAngleDegrees
-        )
-        AppSettings.shared.record(snapshot)
     }
 
-    private func updateFPS() {
-        let now = CACurrentMediaTime()
-        defer { lastFrameTimestamp = now }
-        guard let last = lastFrameTimestamp, now > last else { return }
-        let instant = 1 / (now - last)
+    private func updateFPS(at timestamp: TimeInterval) {
+        defer { lastFrameTimestamp = timestamp }
+        guard let last = lastFrameTimestamp, timestamp > last else { return }
+        let instant = 1 / (timestamp - last)
         framesPerSecond = framesPerSecond == 0 ? instant : framesPerSecond * 0.9 + instant * 0.1
     }
 }

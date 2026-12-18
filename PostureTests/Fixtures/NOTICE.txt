@@ -1,0 +1,5 @@
+standard_012.jpg 与 forwardhead_010.jpg 来自开源项目 PoseMon（https://github.com/linyiLYi/pose-monitor，Apache License 2.0，Copyright (c) Lin Yi），
+仅作为本项目的离线真实图片算法测试素材（已等比缩小至最长边 1024px，未修改画面内容）。
+
+posture_demo.mp4 是由上述两张真实图片经 ffmpeg 合成的 4 秒测试视频（480x640，10 fps，前 2 秒 standard、后 2 秒 forwardhead），
+用于验证 VideoPoseProcessor 的逐帧读取与姿态分析管线，非真人录制视频。

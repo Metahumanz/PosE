@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 实现模拟器优先的个人校准、姿态分类、异常持续时间状态机、语音提醒、监测会话与 SwiftData 持久化
+affected_areas:
+  - posture-monitoring
+  - feedback-insights
+  - ios-app

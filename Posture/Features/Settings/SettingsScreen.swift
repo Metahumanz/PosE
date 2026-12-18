@@ -8,9 +8,29 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section("坐姿提醒") {
+                    Toggle("语音提醒", isOn: $settings.voiceReminderEnabled)
                     Stepper(value: $settings.reminderIntervalMinutes, in: 5...120, step: 5) {
                         LabeledContent("提醒间隔", value: "\(settings.reminderIntervalMinutes) 分钟")
                     }
+                }
+
+                Section("个人校准") {
+                    LabeledContent("状态", value: settings.calibration.isCalibrated ? "已校准" : "未校准（使用默认阈值）")
+                    if settings.calibration.isCalibrated {
+                        LabeledContent(
+                            "基准躯干角",
+                            value: String(format: "%.1f°", settings.calibration.baselineTrunkLeanDegrees ?? 0)
+                        )
+                        LabeledContent(
+                            "基准头前倾比",
+                            value: String(format: "%.2f", settings.calibration.baselineHeadForwardRatio ?? 0)
+                        )
+                        LabeledContent("校准样本数", value: "\(settings.calibration.sampleCount)")
+                    }
+                    Button("清除校准", role: .destructive) {
+                        settings.clearCalibration()
+                    }
+                    .disabled(!settings.calibration.isCalibrated)
                 }
 
                 Section("Siri 快捷指令") {

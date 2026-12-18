@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -11,5 +12,6 @@ struct PostureApp: App {
                 .environment(router)
                 .environment(settings)
         }
+        .modelContainer(for: [MonitoringSessionRecord.self, PostureEpisodeRecord.self])
     }
 }

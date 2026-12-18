@@ -12,11 +12,20 @@ final class AppSettings {
         }
     }
 
+    var voiceReminderEnabled: Bool {
+        didSet {
+            SharedDefaults.voiceReminderEnabled = voiceReminderEnabled
+        }
+    }
+
+    private(set) var calibration: PostureCalibration
     private(set) var latestSnapshot: PostureSnapshot?
     private(set) var latestMeasurementMeters: Double?
 
     private init() {
         reminderIntervalMinutes = SharedDefaults.reminderIntervalMinutes
+        voiceReminderEnabled = SharedDefaults.voiceReminderEnabled
+        calibration = SharedDefaults.calibration ?? .uncalibrated
         latestSnapshot = SharedDefaults.latestSnapshot
         latestMeasurementMeters = SharedDefaults.latestMeasurementMeters
     }
@@ -29,5 +38,15 @@ final class AppSettings {
     func recordMeasurement(_ meters: Double) {
         latestMeasurementMeters = meters
         SharedDefaults.latestMeasurementMeters = meters
+    }
+
+    func setCalibration(_ newValue: PostureCalibration) {
+        calibration = newValue
+        SharedDefaults.calibration = newValue
+    }
+
+    func clearCalibration() {
+        calibration = .uncalibrated
+        SharedDefaults.calibration = nil
     }
 }

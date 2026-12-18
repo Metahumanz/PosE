@@ -4,8 +4,10 @@ import Foundation
 enum SharedDefaults {
     private enum Key {
         static let reminderIntervalMinutes = "posture.reminderIntervalMinutes"
+        static let voiceReminderEnabled = "posture.voiceReminderEnabled"
         static let latestSnapshot = "posture.latestSnapshot"
         static let latestMeasurementMeters = "posture.latestMeasurementMeters"
+        static let calibration = "posture.calibration"
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -17,6 +19,16 @@ enum SharedDefaults {
         }
         set {
             defaults.set(newValue, forKey: Key.reminderIntervalMinutes)
+        }
+    }
+
+    static var voiceReminderEnabled: Bool {
+        get {
+            guard defaults.object(forKey: Key.voiceReminderEnabled) != nil else { return true }
+            return defaults.bool(forKey: Key.voiceReminderEnabled)
+        }
+        set {
+            defaults.set(newValue, forKey: Key.voiceReminderEnabled)
         }
     }
 
@@ -43,6 +55,20 @@ enum SharedDefaults {
                 defaults.set(newValue, forKey: Key.latestMeasurementMeters)
             } else {
                 defaults.removeObject(forKey: Key.latestMeasurementMeters)
+            }
+        }
+    }
+
+    static var calibration: PostureCalibration? {
+        get {
+            guard let data = defaults.data(forKey: Key.calibration) else { return nil }
+            return try? JSONDecoder().decode(PostureCalibration.self, from: data)
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Key.calibration)
+            } else {
+                defaults.removeObject(forKey: Key.calibration)
             }
         }
     }

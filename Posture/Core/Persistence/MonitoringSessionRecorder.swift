@@ -1,0 +1,80 @@
+import Foundation
+import SwiftData
+
+/// 一次监测会话的 SwiftData 记录器：维护会话帧计数与已确认异常片段。
+@MainActor
+final class MonitoringSessionRecorder {
+    private let context: ModelContext
+    let sessionStartDate: Date
+    private(set) var session: MonitoringSessionRecord?
+    private var activeEpisode: PostureEpisodeRecord?
+
+    init(context: ModelContext, sessionStartDate: Date = .now) {
+        self.context = context
+        self.sessionStartDate = sessionStartDate
+    }
+
+    func start(source: PoseSourceKind) {
+        let record = MonitoringSessionRecord(startedAt: sessionStartDate, source: source)
+        context.insert(record)
+        session = record
+        save()
+    }
+
+    func recordFrame(state: PostureMonitorState) {
+        guard let session else { return }
+        session.totalFrames += 1
+        switch state {
+        case .normal:
+            session.standardFrames += 1
+        case .suspect:
+            session.suspectFrames += 1
+        case .confirmed:
+            session.confirmedFrames += 1
+        case .noPerson, .detecting:
+            session.noPersonFrames += 1
+        }
+    }
+
+    func episodeConfirmed(_ info: AbnormalEpisodeInfo) {
+        guard let session else { return }
+        let record = PostureEpisodeRecord(
+            postureClass: info.postureClass,
+            startedAt: sessionStartDate.addingTimeInterval(info.startedAt),
+            confirmedAt: sessionStartDate.addingTimeInterval(info.confirmedAt),
+            endedAt: nil,
+            peakAngleDegrees: info.peakAngleDegrees
+        )
+        record.session = session
+        context.insert(record)
+        session.confirmedEpisodeCount += 1
+        activeEpisode = record
+        save()
+    }
+
+    func episodeRecovered(_ info: AbnormalEpisodeInfo) {
+        guard let activeEpisode else { return }
+        if let endedAt = info.endedAt {
+            activeEpisode.endedAt = sessionStartDate.addingTimeInterval(endedAt)
+        }
+        if let peak = info.peakAngleDegrees {
+            activeEpisode.peakAngleDegrees = peak
+        }
+        self.activeEpisode = nil
+        save()
+    }
+
+    func finish(at date: Date = .now) {
+        guard let session else { return }
+        session.endedAt = date
+        if let activeEpisode {
+            activeEpisode.endedAt = date
+            self.activeEpisode = nil
+        }
+        save()
+    }
+
+    private func save() {
+        try? context.save()
+    }
+}
