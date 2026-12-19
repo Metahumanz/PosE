@@ -14,18 +14,71 @@ struct CalibrationCollectorTests {
         #expect(!collector.progress.isComplete)
     }
 
-    @Test("无效帧被拒绝并计数")
+    @Test("两项指标均不可计算时才拒绝并计数")
     func rejectsInvalidFrames() {
         var collector = CalibrationCollector(requiredFrames: 2)
         let emptyAccepted = collector.add(.empty)
-        let headMissingAccepted = collector.add(
+        let trunkOnlyAccepted = collector.add(
             PostureMetrics(trunkLeanDegrees: 3, headForwardRatio: nil, validJointCount: 10)
         )
+        let invalidOnly = collector.add(
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: nil, validJointCount: 10)
+        )
         #expect(!emptyAccepted)
-        #expect(!headMissingAccepted)
+        #expect(trunkOnlyAccepted)
+        #expect(!invalidOnly)
         #expect(collector.progress.rejectedFrames == 2)
-        #expect(collector.progress.collectedFrames == 0)
+        #expect(collector.progress.collectedFrames == 1)
+        #expect(collector.trunkSamples == [3])
+        #expect(collector.headSamples.isEmpty)
         #expect(collector.makeCalibration() == nil)
+    }
+
+    @Test("髋部遮挡时仅采集头颈样本即可完成头颈校准")
+    func headOnlyCalibration() {
+        var collector = CalibrationCollector(requiredFrames: 3)
+        let heads: [Double] = [0.10, 0.20, 0.30]
+        for head in heads {
+            let accepted = collector.add(
+                PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: head, validJointCount: 5)
+            )
+            #expect(accepted)
+        }
+        #expect(collector.progress.collectedFrames == 3)
+        #expect(collector.progress.fraction == 1)
+        #expect(collector.isComplete)
+        let calibration = collector.makeCalibration(now: Date(timeIntervalSince1970: 456))
+        #expect(calibration?.baselineTrunkLeanDegrees == nil)
+        #expect(calibration?.baselineHeadForwardRatio == 0.20)
+        #expect(calibration?.sampleCount == 3)
+        #expect(calibration?.isCalibrated == true)
+        #expect(calibration?.calibrationScope == .headOnly)
+    }
+
+    @Test("混合可见时各指标独立累计并只为采满的指标写入基准")
+    func independentPartialSamples() {
+        var collector = CalibrationCollector(requiredFrames: 2)
+        let trunkAccepted = collector.add(
+            PostureMetrics(trunkLeanDegrees: 4, headForwardRatio: nil, validJointCount: 6)
+        )
+        let firstHeadAccepted = collector.add(
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.12, validJointCount: 5)
+        )
+        #expect(trunkAccepted)
+        #expect(firstHeadAccepted)
+        #expect(collector.progress.collectedFrames == 1)
+        #expect(!collector.isComplete)
+
+        let secondHeadAccepted = collector.add(
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.16, validJointCount: 5)
+        )
+        #expect(secondHeadAccepted)
+        #expect(collector.isComplete)
+        let calibration = collector.makeCalibration()
+        #expect(calibration?.baselineTrunkLeanDegrees == nil)
+        #expect(calibration?.baselineHeadForwardRatio == 0.14)
+        #expect(calibration?.sampleCount == 2)
+        #expect(calibration?.calibrationScope == .headOnly)
     }
 
     @Test("取中位数生成基准")
@@ -44,6 +97,7 @@ struct CalibrationCollectorTests {
         #expect(calibration?.baselineHeadForwardRatio == 0.25)
         #expect(calibration?.sampleCount == 4)
         #expect(calibration?.isCalibrated == true)
+        #expect(calibration?.calibrationScope == .full)
     }
 
     @Test("reset 清空样本")

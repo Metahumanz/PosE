@@ -58,6 +58,45 @@ struct ReplaySceneTests {
         #expect(first.peakAngleDegrees != nil)
     }
 
+    @Test("办公桌场景髋部遮挡时仅评估头颈，可完成同场景校准并正常监测")
+    func officeSceneHeadOnlyMonitoring() throws {
+        let scene = ReplaySceneCatalog.officeDesk
+        let frames = try ReplaySceneLoader.loadTimeline(for: scene, bundle: .main).poseFrames()
+        #expect(frames.count > 50)
+
+        let classifier = PostureClassifier(calibration: .uncalibrated)
+        let metrics = frames.map { classifier.metrics(from: $0) }
+        #expect(metrics.allSatisfy { $0.trunkLeanDegrees == nil })
+        #expect(metrics.allSatisfy { $0.headForwardRatio != nil })
+        #expect(metrics.allSatisfy { $0.evaluationScope == .headOnly })
+        #expect(frames.allSatisfy { classifier.classify($0).evaluationScope == .headOnly })
+
+        var collector = CalibrationCollector(requiredFrames: 20)
+        for metric in metrics.prefix(20) {
+            let accepted = collector.add(metric)
+            #expect(accepted)
+        }
+        let calibration = try #require(collector.makeCalibration())
+        #expect(calibration.isCalibrated)
+        #expect(calibration.baselineHeadForwardRatio != nil)
+        #expect(calibration.baselineTrunkLeanDegrees == nil)
+        #expect(calibration.calibrationScope == .headOnly)
+
+        let calibrated = PostureClassifier(calibration: calibration)
+        var machine = PostureStateMachine()
+        var states: [PostureMonitorState] = []
+        var events: [PostureEvent] = []
+        for frame in frames {
+            let step = machine.step(calibrated.classify(frame), at: frame.timestamp)
+            states.append(step.state)
+            events.append(contentsOf: step.events)
+        }
+        #expect(events.isEmpty)
+        #expect(states.allSatisfy { $0 == .partialNormal(.headOnly) })
+        #expect(!states.contains(.normal))
+        #expect(!states.contains(.detecting))
+    }
+
     @Test("同一场景内参考姿态校准后，正式分类在长椅场景保持标准")
     func sameSceneCalibrationKeepsBenchStandard() throws {
         let benchFrames = try ReplaySceneLoader.loadTimeline(for: ReplaySceneCatalog.benchPhone, bundle: .main).poseFrames()
@@ -130,16 +169,21 @@ struct ReplaySceneTests {
         #expect(benchContext != slouchContext)
         #expect(benchContext != cameraContext)
 
-        // 同一长椅场景重新进入（默认场景回放）时保留该场景校准
+        // 默认场景回放（办公桌笔记本）重新进入时保留该场景校准
+        #expect(ReplaySceneCatalog.defaultScene == ReplaySceneCatalog.officeDesk)
+        let defaultContext = PoseMonitorViewModel.calibrationContextID(
+            for: .sceneReplay,
+            replaySceneID: ReplaySceneCatalog.defaultScene.id
+        )
         settings.setCalibration(benchCalibration)
-        SharedDefaults.calibrationContextID = benchContext
-        let benchModel = PoseMonitorViewModel(settings: settings)
-        await benchModel.start(modelContext: context)
-        defer { benchModel.stop() }
-        #expect(benchModel.input == .sceneReplay)
-        #expect(benchModel.replayScene == ReplaySceneCatalog.benchPhone)
+        SharedDefaults.calibrationContextID = defaultContext
+        let defaultModel = PoseMonitorViewModel(settings: settings)
+        await defaultModel.start(modelContext: context)
+        defer { defaultModel.stop() }
+        #expect(defaultModel.input == .sceneReplay)
+        #expect(defaultModel.replayScene == ReplaySceneCatalog.defaultScene)
         #expect(settings.calibration == benchCalibration)
-        #expect(SharedDefaults.calibrationContextID == benchContext)
+        #expect(SharedDefaults.calibrationContextID == defaultContext)
     }
 
     @Test("场景回放与合成骨架计入模拟记录，不混入真实统计")

@@ -15,18 +15,70 @@ enum PostureClass: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// 一次分析中实际可评估的指标范围：头颈与躯干分开判断，单侧可用时不会当作全身姿态。
+enum PostureEvaluationScope: String, Codable, Equatable, Sendable {
+    case headOnly
+    case trunkOnly
+    case full
+
+    /// 未评估的指标名称；全部指标可用时为 nil。
+    var unassessedMetricsName: String? {
+        switch self {
+        case .headOnly: "躯干"
+        case .trunkOnly: "头颈"
+        case .full: nil
+        }
+    }
+
+    var unassessedDescription: String? {
+        unassessedMetricsName.map { "未评估：\($0)" }
+    }
+}
+
 struct PostureMetrics: Codable, Equatable, Sendable {
     var trunkLeanDegrees: Double?
     var headForwardRatio: Double?
     var validJointCount: Int
 
     static let empty = PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: nil, validJointCount: 0)
+
+    var hasTrunkMetric: Bool { trunkLeanDegrees != nil }
+    var hasHeadMetric: Bool { headForwardRatio != nil }
+
+    /// 可用指标范围；两项均不可计算时为 nil（整体数据不足）。
+    var evaluationScope: PostureEvaluationScope? {
+        switch (hasTrunkMetric, hasHeadMetric) {
+        case (true, true): .full
+        case (false, true): .headOnly
+        case (true, false): .trunkOnly
+        case (false, false): nil
+        }
+    }
+
+    var isPartiallyEvaluated: Bool {
+        evaluationScope == .headOnly || evaluationScope == .trunkOnly
+    }
+
+    var unassessedMetricsDescription: String? {
+        switch evaluationScope {
+        case .headOnly: "未评估：躯干"
+        case .trunkOnly: "未评估：头颈"
+        case .full: nil
+        case nil: "未评估：头颈、躯干"
+        }
+    }
 }
 
 enum PostureClassification: Equatable, Sendable {
     case noPerson
     case insufficientData
     case posture(PostureClass, PostureMetrics)
+
+    /// 本次分类实际参与的指标范围；仅姿态分类结果可能返回头颈/躯干/完整。
+    var evaluationScope: PostureEvaluationScope? {
+        guard case .posture(_, let metrics) = self else { return nil }
+        return metrics.evaluationScope
+    }
 }
 
 /// 个人校准结果；未校准（sampleCount == 0）时 classifier 使用绝对默认阈值。
@@ -44,6 +96,16 @@ struct PostureCalibration: Codable, Equatable, Sendable {
     )
 
     var isCalibrated: Bool { sampleCount > 0 }
+
+    /// 已采集基准的指标范围；用于界面明确标注仅头颈或仅躯干已校准。
+    var calibrationScope: PostureEvaluationScope? {
+        switch (baselineTrunkLeanDegrees != nil, baselineHeadForwardRatio != nil) {
+        case (true, true): .full
+        case (false, true): .headOnly
+        case (true, false): .trunkOnly
+        case (false, false): nil
+        }
+    }
 }
 
 struct PostureThresholds: Equatable, Sendable {
@@ -54,6 +116,8 @@ struct PostureThresholds: Equatable, Sendable {
     /// 校准时使用的相对基准增量阈值
     var calibratedTrunkLeanDeltaDegrees: Double = 12
     var calibratedHeadForwardDeltaRatio: Double = 0.08
+    /// 髋部不可见时，用肩宽估算躯干长度的通用人体比例；现有完整人体场景的躯干/肩宽中位数约 1.31–1.40。
+    var fallbackTorsoToShoulderWidthRatio: Double = 1.35
     /// 持续时间去抖（秒）
     var suspectDuration: TimeInterval = 3
     var confirmDuration: TimeInterval = 6
@@ -82,7 +146,9 @@ struct PostureClassifier: Sendable {
 
         let shoulders = midpoint(byName[.leftShoulder]?.location, byName[.rightShoulder]?.location)
         let hips = midpoint(byName[.leftHip]?.location, byName[.rightHip]?.location)
+        let head = headPoint(byName)
 
+        // 躯干指标必须同时有肩部与髋部中点；头颈指标只依赖肩部与可靠头点。
         if let shoulders, let hips {
             let dx = (Double(shoulders.x) - Double(hips.x)) * aspect
             let dy = Double(shoulders.y) - Double(hips.y)
@@ -90,10 +156,24 @@ struct PostureClassifier: Sendable {
                 let rawDegrees = abs(atan2(dx, dy) * 180 / .pi)
                 trunkLeanDegrees = min(rawDegrees, 180 - rawDegrees)
             }
+            // 完整人体可见时保持原有归一化：以肩-髋躯干长度衡量头部前移。
             let torsoLength = (dx * dx + dy * dy).squareRoot()
-            if torsoLength > 0.02, let head = headPoint(byName) {
+            if torsoLength > 0.02, let head {
                 let headOffset = abs(Double(head.x) - Double(shoulders.x)) * aspect
                 headForwardRatio = headOffset / torsoLength
+            }
+        } else if let shoulders, let head,
+                  let leftShoulder = byName[.leftShoulder]?.location,
+                  let rightShoulder = byName[.rightShoulder]?.location {
+            // 髋部遮挡或置信度不足时，仅在肩部与头部均可靠且头点位于肩上方时，
+            // 以肩宽按通用人体比例估算躯干尺度，独立评估头颈前倾。
+            let shoulderDx = (Double(rightShoulder.x) - Double(leftShoulder.x)) * aspect
+            let shoulderDy = Double(rightShoulder.y) - Double(leftShoulder.y)
+            let shoulderWidth = (shoulderDx * shoulderDx + shoulderDy * shoulderDy).squareRoot()
+            let fallbackTorsoLength = shoulderWidth * thresholds.fallbackTorsoToShoulderWidthRatio
+            if fallbackTorsoLength > 0.02, Double(head.y) > Double(shoulders.y) {
+                let headOffset = abs(Double(head.x) - Double(shoulders.x)) * aspect
+                headForwardRatio = headOffset / fallbackTorsoLength
             }
         }
 

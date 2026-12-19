@@ -4,8 +4,9 @@ import Foundation
 
 // Phase 5B 场景回放预处理（macOS 宿主）：
 // 复用生产代码 VideoPoseProcessor / PoseDetectionService（macOS Vision DetectHumanBodyPoseRequest）
-// 对真实连续动作视频逐帧检测人体关键点，只保留肩、髋与头部关键点置信度达标的有效帧，
-// 按约 10 fps 采样输出带真实时间戳的关键点 JSON；不包含任何分类结果或预设姿态标签。
+// 对真实连续动作视频逐帧检测人体关键点，保留至少一个维度可评估的有效帧
+// （肩部+头部用于头颈，或肩部+髋部用于躯干），按约 10 fps 采样输出带真实时间戳的关键点 JSON；
+// 不包含任何分类结果或预设姿态标签。
 //
 // 用法：preprocess_replay_scene <video.mp4> <output.json> <sceneID> <title> <subtitle>
 
@@ -108,7 +109,7 @@ struct PreprocessReplayScene {
         }
     }
 
-    /// 仅保留肩、髋与头部（耳朵或鼻子）关键点置信度达标的帧；不改写任何关键点坐标。
+    /// 只要肩部与头部（头颈指标）或肩部与髋部（躯干指标）之一可用即保留；不改写任何关键点坐标。
     private static func hasConfidentPostureJoints(_ frame: PoseFrame) -> Bool {
         let confident = Dictionary(
             uniqueKeysWithValues: frame.joints
@@ -118,6 +119,6 @@ struct PreprocessReplayScene {
         let hasShoulders = confident[.leftShoulder] != nil && confident[.rightShoulder] != nil
         let hasHips = confident[.leftHip] != nil && confident[.rightHip] != nil
         let hasHead = confident[.leftEar] != nil || confident[.rightEar] != nil || confident[.nose] != nil
-        return hasShoulders && hasHips && hasHead
+        return hasShoulders && (hasHead || hasHips)
     }
 }

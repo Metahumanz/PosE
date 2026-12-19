@@ -60,6 +60,28 @@ struct MonitoringSessionRecorderTests {
         #expect(abs(episode.duration - 10) < 0.001)
     }
 
+    @Test("部分指标正常计入标准时长，不计入异常")
+    func partialNormalCountsAsStandardTime() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 1_500)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .sceneReplay)
+        recorder.recordFrame(state: .partialNormal(.headOnly), timestamp: 0)
+        recorder.recordFrame(state: .partialNormal(.headOnly), timestamp: 1)
+        recorder.finish(at: start.addingTimeInterval(2))
+
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        let session = try #require(sessions.first)
+        #expect(session.totalFrames == 2)
+        #expect(session.standardFrames == 2)
+        #expect(abs(session.standardSeconds - 1) < 0.0001)
+        #expect(session.suspectFrames == 0)
+        #expect(session.confirmedFrames == 0)
+        #expect(session.noPersonFrames == 0)
+    }
+
     @Test("旧记录缺少头前倾比时如实显示无数据")
     func legacyEpisodePeakSummary() throws {
         let container = try makeContainer()

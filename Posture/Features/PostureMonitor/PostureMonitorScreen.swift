@@ -222,6 +222,8 @@ struct PostureMonitorScreen: View {
                 Text(calibrationSummary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("monitor-calibration-state")
                 Spacer(minLength: 8)
                 if model.input == .demo {
@@ -229,6 +231,13 @@ struct PostureMonitorScreen: View {
                 } else if model.input == .sceneReplay {
                     sourceBadge("场景回放 · 演示视频", identifier: "monitor-replay-badge")
                 }
+            }
+
+            if let unassessedNote, !statusTitle.contains("未评估") {
+                Label(unassessedNote, systemImage: "questionmark.circle")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.orange)
+                    .accessibilityIdentifier("monitor-unassessed-note")
             }
 
             if showDiagnostics {
@@ -255,6 +264,12 @@ struct PostureMonitorScreen: View {
 
     private var diagnosticsGrid: some View {
         let hasBody = model.isRunning && model.metrics.validJointCount > 0
+        let trunkValue = hasBody
+            ? model.metrics.trunkLeanDegrees.map { String(format: "%.0f°", $0) } ?? "未评估"
+            : "—"
+        let headValue = hasBody
+            ? model.metrics.headForwardRatio.map { String(format: "%.2f", $0) } ?? "未评估"
+            : "—"
         return LazyVGrid(
             columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
             spacing: 6
@@ -266,17 +281,16 @@ struct PostureMonitorScreen: View {
                     ? String(format: "%.0f fps", model.framesPerSecond)
                     : "—"
             )
-            diagnosticItem(
-                title: "躯干角",
-                value: hasBody ? model.metrics.trunkLeanDegrees.map { String(format: "%.0f°", $0) } ?? "—" : "—"
-            )
-            diagnosticItem(
-                title: "头前倾比",
-                value: hasBody ? model.metrics.headForwardRatio.map { String(format: "%.2f", $0) } ?? "—" : "—"
-            )
+            diagnosticItem(title: "躯干角", value: trunkValue)
+            diagnosticItem(title: "头前倾比", value: headValue)
         }
         .padding(.top, 2)
         .accessibilityIdentifier("monitor-diagnostics")
+    }
+
+    private var unassessedNote: String? {
+        guard model.isRunning, model.metrics.validJointCount > 0 else { return nil }
+        return model.metrics.unassessedMetricsDescription
     }
 
     private func diagnosticItem(title: String, value: String) -> some View {
@@ -398,7 +412,7 @@ struct PostureMonitorScreen: View {
                     calibrationButton
                 }
             case .camera:
-                Label("侧面拍摄更准确：耳朵、肩部与髋部同时入镜；画面仅在本机处理。", systemImage: "iphone")
+                Label("视角：侧面可评估头颈前倾与躯干倾斜（髋部需入镜）；斜侧面可评估头颈前倾，髋部入镜时兼顾躯干；正面以躯干倾斜为主，头颈前倾建议用侧面或斜侧面。画面仅在本机处理。", systemImage: "iphone")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -412,9 +426,11 @@ struct PostureMonitorScreen: View {
             if model.isCalibrating {
                 VStack(alignment: .leading, spacing: 4) {
                     ProgressView(value: model.calibrationProgress.fraction)
-                    Text("请保持标准坐姿，上半身完整入镜（侧面拍摄更准确）")
+                    Text("请保持标准坐姿：头肩入镜校准头颈，髋部入镜同时校准躯干")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
         }
@@ -467,6 +483,7 @@ struct PostureMonitorScreen: View {
         if !model.isRunning { return .gray }
         switch model.state {
         case .normal: return .green
+        case .partialNormal: return .teal
         case .suspect: return .yellow
         case .confirmed: return .red
         case .detecting: return .blue
@@ -479,7 +496,11 @@ struct PostureMonitorScreen: View {
             return "正在校准 · \(model.calibrationProgress.collectedFrames)/\(model.calibrationProgress.requiredFrames) 帧"
         }
         if settings.calibration.isCalibrated {
-            return "已校准"
+            switch settings.calibration.calibrationScope {
+            case .headOnly: return "已校准 · 仅头颈"
+            case .trunkOnly: return "已校准 · 仅躯干"
+            default: return "已校准"
+            }
         }
         return "未校准 · 使用默认阈值"
     }

@@ -4,6 +4,8 @@ enum PostureMonitorState: Equatable, Sendable {
     case noPerson
     case detecting
     case normal
+    /// 仅一个维度可评估且结果正常；显示时明确标注另一维度“未评估”，不当作全身姿态良好。
+    case partialNormal(PostureEvaluationScope)
     case suspect(PostureClass)
     case confirmed(PostureClass)
 
@@ -12,6 +14,9 @@ enum PostureMonitorState: Equatable, Sendable {
         case .noPerson: "未检测到人体"
         case .detecting: "检测中"
         case .normal: "姿态良好"
+        case .partialNormal(.headOnly): "头颈姿态良好 · 躯干未评估"
+        case .partialNormal(.trunkOnly): "躯干姿态良好 · 头颈未评估"
+        case .partialNormal(.full): "姿态良好"
         case .suspect(let postureClass): "\(postureClass.displayName)（疑似）"
         case .confirmed(let postureClass): "\(postureClass.displayName)（确认异常）"
         }
@@ -121,7 +126,17 @@ struct PostureStateMachine: Sendable {
 
         case .posture(let postureClass, let metrics):
             if postureClass == .standard {
-                events.append(contentsOf: handleStandard(at: time))
+                let target = standardState(for: metrics)
+                // 当前已确认异常所依赖的指标消失时，无法继续评估该异常，按原数据不足语义收尾。
+                if let activeClass, !metrics.evaluates(activeClass) {
+                    if let ended = finishEpisode(endedAt: time) {
+                        events.append(.recovered(ended))
+                    }
+                    clearEpisode()
+                    state = target
+                } else {
+                    events.append(contentsOf: handleStandard(state: target, at: time))
+                }
             } else {
                 events.append(contentsOf: handleAbnormal(postureClass, metrics: metrics, at: time))
             }
@@ -130,9 +145,18 @@ struct PostureStateMachine: Sendable {
         return StateMachineStep(state: state, events: events)
     }
 
-    private mutating func handleStandard(at time: TimeInterval) -> [PostureEvent] {
+    /// 局部可见且正常时使用 partialNormal，保留未评估维度；完整人体保持原有 normal。
+    private func standardState(for metrics: PostureMetrics) -> PostureMonitorState {
+        switch metrics.evaluationScope {
+        case .headOnly: .partialNormal(.headOnly)
+        case .trunkOnly: .partialNormal(.trunkOnly)
+        case .full, nil: .normal
+        }
+    }
+
+    private mutating func handleStandard(state target: PostureMonitorState, at time: TimeInterval) -> [PostureEvent] {
         guard activeClass != nil else {
-            state = .normal
+            self.state = target
             return []
         }
 
@@ -146,18 +170,18 @@ struct PostureStateMachine: Sendable {
                     events.append(.recovered(ended))
                 }
                 clearEpisode()
-                state = .normal
+                self.state = target
                 return events
             }
             if let activeClass {
-                state = .confirmed(activeClass)
+                self.state = .confirmed(activeClass)
             }
             return []
         }
 
         // 尚未确认：正常帧直接取消疑似片段
         clearEpisode()
-        state = .normal
+        self.state = target
         return []
     }
 
@@ -190,7 +214,7 @@ struct PostureStateMachine: Sendable {
                 state = .confirmed(postureClass)
                 return [.confirmed(episode)]
             }
-            state = duration >= thresholds.suspectDuration ? .suspect(postureClass) : .normal
+            state = duration >= thresholds.suspectDuration ? .suspect(postureClass) : standardState(for: metrics)
             return []
         }
 
@@ -205,7 +229,7 @@ struct PostureStateMachine: Sendable {
         peakAngle = angle
         peakHeadForwardRatio = headRatio
         normalRunStart = nil
-        state = thresholds.suspectDuration <= 0 ? .suspect(postureClass) : .normal
+        state = thresholds.suspectDuration <= 0 ? .suspect(postureClass) : standardState(for: metrics)
         return events
     }
 
@@ -237,5 +261,16 @@ struct PostureStateMachine: Sendable {
         peakAngle = nil
         peakHeadForwardRatio = nil
         normalRunStart = nil
+    }
+}
+
+private extension PostureMetrics {
+    /// 当前指标是否足以继续评估指定姿态类别。
+    func evaluates(_ postureClass: PostureClass) -> Bool {
+        switch postureClass {
+        case .forwardHead: hasHeadMetric
+        case .trunkLean: hasTrunkMetric
+        case .standard: true
+        }
     }
 }

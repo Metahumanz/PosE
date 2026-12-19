@@ -35,7 +35,8 @@ final class MonitoringSessionRecorder {
         lastFrameTimestamp = timestamp
 
         switch state {
-        case .normal:
+        case .normal, .partialNormal:
+            // 局部指标正常也属于有效监测时长；未评估维度仅在界面明确标注，不计入异常。
             session.standardFrames += 1
             session.standardSeconds += delta
         case .suspect:

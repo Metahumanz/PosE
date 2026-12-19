@@ -28,9 +28,18 @@ enum ReplaySceneCatalog {
         timelineResource: "slouch_recline.pose"
     )
 
-    static let all: [ReplayScene] = [benchPhone, slouchRecline]
+    /// 真实办公桌使用笔记本素材：髋部全程被桌面遮挡，但头、耳、肩关键点连续可靠。
+    static let officeDesk = ReplayScene(
+        id: "office_desk",
+        title: "办公桌笔记本",
+        subtitle: "真实办公场景 · 髋部遮挡时评估头颈",
+        videoResource: "office_desk",
+        timelineResource: "office_desk.pose"
+    )
 
-    static var defaultScene: ReplayScene { benchPhone }
+    static let all: [ReplayScene] = [officeDesk, benchPhone, slouchRecline]
+
+    static var defaultScene: ReplayScene { officeDesk }
 
     static func scene(id: String) -> ReplayScene? {
         all.first { $0.id == id }

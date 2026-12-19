@@ -322,7 +322,7 @@ final class PoseMonitorViewModel {
             isCalibrating = false
             collector.reset()
             calibrationProgress = collector.progress
-            errorMessage = "校准失败：未采集到足够有效帧，请保持上半身完整入镜后重试。"
+            errorMessage = "校准失败：未采集到足够有效帧，请保持头部与肩部（以及躯干评估时的髋部）入镜后重试。"
             return
         }
         settings.setCalibration(calibration)

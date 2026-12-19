@@ -34,6 +34,7 @@
 		55EECD3D350566605D231748 /* SiriIntentServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A88873E1EA58B681895C2E /* SiriIntentServices.swift */; };
 		5783FCE828258B3A1A87C868 /* CalibrationCollectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */; };
 		61A24B2DADA1216A11898C1C /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C555C051AC7696CCAF25DE5 /* AppRouter.swift */; };
+		636416BB098C3EC39E9FBBE1 /* office_desk.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 2FF7BAC27112498D836396A2 /* office_desk.mp4 */; };
 		655882ABF139D95A8E2394DD /* InsightsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931D6343E2F56DDB71DC01E /* InsightsModels.swift */; };
 		66E47914F65FE5C8584D8515 /* PoseOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30831FAACD031D980995B9D8 /* PoseOverlayView.swift */; };
 		680E05C3AB9A6FC4B9E69315 /* bench_phone.pose.json in Resources */ = {isa = PBXBuildFile; fileRef = 155BBBC959E1251211DBB418 /* bench_phone.pose.json */; };
@@ -49,6 +50,7 @@
 		8577EF90B5D6D8BB12361DBA /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE38482423AFCC7D07D5D106 /* SettingsScreen.swift */; };
 		8BEF6A1BD61750EC84CFB890 /* CameraPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20403B7C0A46783D5953DA1 /* CameraPreviewView.swift */; };
 		8F0D3120296CE1A270BC8A50 /* posture_demo.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 18B8E15FDFCA45AEEFA43146 /* posture_demo.mp4 */; };
+		91440E76F6D4F423B58B6212 /* office_desk.pose.json in Resources */ = {isa = PBXBuildFile; fileRef = 4050ABF6921CD14AE310E75E /* office_desk.pose.json */; };
 		9C3043E95B75C8E2C3A6CA55 /* ReplayScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9620DD778B4F4E1791E1EEA /* ReplayScene.swift */; };
 		9E02752BC653D20DDAE22607 /* VideoPoseProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AFC338F5A99E6E8965DFC8 /* VideoPoseProcessor.swift */; };
 		A32A7B622076285604A6659D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2FF51A9A6A7C101164E7F52D /* Assets.xcassets */; };
@@ -119,10 +121,12 @@
 		2D1D375268A2522DCE6A6006 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
 		2E04CAF10FE02A73B3EC5827 /* PoseFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseFrame.swift; sourceTree = "<group>"; };
 		2FF51A9A6A7C101164E7F52D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2FF7BAC27112498D836396A2 /* office_desk.mp4 */ = {isa = PBXFileReference; path = office_desk.mp4; sourceTree = "<group>"; };
 		30831FAACD031D980995B9D8 /* PoseOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseOverlayView.swift; sourceTree = "<group>"; };
 		367CA1C7759F3082B7BED1AE /* DemoPoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoPoseFrameSource.swift; sourceTree = "<group>"; };
 		3836BE02B6BA8C8C068B75BD /* PoseDetectionPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseDetectionPipelineTests.swift; sourceTree = "<group>"; };
 		3B4FD89C1442100EA6795C87 /* AIAnalysisViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisViewModel.swift; sourceTree = "<group>"; };
+		4050ABF6921CD14AE310E75E /* office_desk.pose.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = office_desk.pose.json; sourceTree = "<group>"; };
 		464EA5186117952B47A6F0D5 /* AnalysisModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModels.swift; sourceTree = "<group>"; };
 		49B9F9FDF6D38F8B21DD521C /* ReplayPoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayPoseFrameSource.swift; sourceTree = "<group>"; };
 		4D62A797E12DAD3F41E861F9 /* SpeechReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechReminder.swift; sourceTree = "<group>"; };
@@ -263,6 +267,8 @@
 				59EF6A383CD914F5A48535B9 /* bench_phone.mp4 */,
 				155BBBC959E1251211DBB418 /* bench_phone.pose.json */,
 				C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */,
+				2FF7BAC27112498D836396A2 /* office_desk.mp4 */,
+				4050ABF6921CD14AE310E75E /* office_desk.pose.json */,
 				4D94BF9E0B0BD0687291A0F0 /* slouch_recline.mp4 */,
 				E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */,
 			);
@@ -506,6 +512,8 @@
 				53E0AE475C13D58900929D80 /* CREDITS.txt in Resources */,
 				79A56E1BF4863D8614C420D0 /* bench_phone.mp4 in Resources */,
 				680E05C3AB9A6FC4B9E69315 /* bench_phone.pose.json in Resources */,
+				636416BB098C3EC39E9FBBE1 /* office_desk.mp4 in Resources */,
+				91440E76F6D4F423B58B6212 /* office_desk.pose.json in Resources */,
 				42AD5414839AE054B0478D82 /* slouch_recline.mp4 in Resources */,
 				25959CA912071C7AB1D80758 /* slouch_recline.pose.json in Resources */,
 			);

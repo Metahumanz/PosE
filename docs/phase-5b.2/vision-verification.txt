@@ -1,0 +1,31 @@
+=== 5271737-hd_1920_1080_25fps.mp4 frames=290 ===
+metricCounts=[(key: "both", value: 0), (key: "head", value: 290), (key: "headOnly", value: 290), (key: "none", value: 0), (key: "trunk", value: 0), (key: "trunkOnly", value: 0)]
+headRatio n=290 median=0.1395 min=0.1265 max=0.1605
+uncalibrated classification=[(key: "standard/headOnly", value: 290)]
+uncalibrated states=[(key: "头颈姿态良好 · 躯干未评估", value: 290)]
+uncalibrated events=[]
+uncalibrated lastState=头颈姿态良好 · 躯干未评估
+calibration startFrame=0 endFrame=19 acceptedTrunk=0 acceptedHead=20 rejected=0 complete=true
+calibration baselineTrunk=nil baselineHead=0.132 samples=20 scope=headOnly
+calibrated(seatedRef) classification=[(key: "standard/headOnly", value: 290)]
+calibrated(seatedRef) states=[(key: "头颈姿态良好 · 躯干未评估", value: 290)]
+calibrated(seatedRef) events=[]
+calibrated(seatedRef) lastState=头颈姿态良好 · 躯干未评估
+=== 9883925-uhd_3840_2160_30fps.mp4 frames=1666 ===
+metricCounts=[(key: "both", value: 33), (key: "head", value: 1665), (key: "headOnly", value: 1632), (key: "none", value: 1), (key: "trunk", value: 33), (key: "trunkOnly", value: 0)]
+headRatio n=1665 median=0.0929 min=0.0002 max=0.5978
+uncalibrated classification=[(key: "forwardHead/full", value: 10), (key: "forwardHead/headOnly", value: 41), (key: "insufficientData", value: 1), (key: "standard/full", value: 23), (key: "standard/headOnly", value: 1591)]
+uncalibrated states=[(key: "头颈姿态良好 · 躯干未评估", value: 1632), (key: "姿态良好", value: 33), (key: "检测中", value: 1)]
+uncalibrated events=[]
+uncalibrated lastState=头颈姿态良好 · 躯干未评估
+calibration startFrame=88 endFrame=107 acceptedTrunk=0 acceptedHead=20 rejected=0 complete=true
+calibration baselineTrunk=nil baselineHead=0.116 samples=20 scope=headOnly
+calibrated(seatedRef) classification=[(key: "forwardHead/full", value: 9), (key: "forwardHead/headOnly", value: 40), (key: "insufficientData", value: 1), (key: "standard/full", value: 24), (key: "standard/headOnly", value: 1592)]
+calibrated(seatedRef) states=[(key: "头颈姿态良好 · 躯干未评估", value: 1632), (key: "姿态良好", value: 33), (key: "检测中", value: 1)]
+calibrated(seatedRef) events=[]
+calibrated(seatedRef) lastState=头颈姿态良好 · 躯干未评估
+calibration earlyStart baselineHead=0.022 samples=20
+calibrated(earlyRef) classification=[(key: "forwardHead/full", value: 14), (key: "forwardHead/headOnly", value: 599), (key: "insufficientData", value: 1), (key: "standard/full", value: 19), (key: "standard/headOnly", value: 1033)]
+calibrated(earlyRef) states=[(key: "头颈姿态良好 · 躯干未评估", value: 1348), (key: "姿态良好", value: 33), (key: "检测中", value: 1), (key: "颈部前倾（疑似）", value: 101), (key: "颈部前倾（确认异常）", value: 183)]
+calibrated(earlyRef) events=["confirmed:forwardHead@23.60", "recovered:forwardHead@28.20"]
+calibrated(earlyRef) lastState=头颈姿态良好 · 躯干未评估

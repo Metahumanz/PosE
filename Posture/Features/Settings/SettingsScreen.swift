@@ -66,15 +66,15 @@ struct SettingsScreen: View {
                 }
 
                 Section("个人校准") {
-                    LabeledContent("状态", value: settings.calibration.isCalibrated ? "已校准" : "未校准（使用默认阈值）")
+                    LabeledContent("状态", value: calibrationStatusText)
                     if settings.calibration.isCalibrated {
                         LabeledContent(
                             "基准躯干角",
-                            value: String(format: "%.1f°", settings.calibration.baselineTrunkLeanDegrees ?? 0)
+                            value: settings.calibration.baselineTrunkLeanDegrees.map { String(format: "%.1f°", $0) } ?? "未评估"
                         )
                         LabeledContent(
                             "基准头前倾比",
-                            value: String(format: "%.2f", settings.calibration.baselineHeadForwardRatio ?? 0)
+                            value: settings.calibration.baselineHeadForwardRatio.map { String(format: "%.2f", $0) } ?? "未评估"
                         )
                         LabeledContent("校准样本数", value: "\(settings.calibration.sampleCount)")
                     }
@@ -119,6 +119,15 @@ struct SettingsScreen: View {
                 }
             }
             .navigationTitle("设置")
+        }
+    }
+
+    private var calibrationStatusText: String {
+        guard settings.calibration.isCalibrated else { return "未校准（使用默认阈值）" }
+        switch settings.calibration.calibrationScope {
+        case .headOnly: return "已校准（仅头颈；躯干未评估）"
+        case .trunkOnly: return "已校准（仅躯干；头颈未评估）"
+        default: return "已校准"
         }
     }
 

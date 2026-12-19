@@ -157,6 +157,86 @@ struct PostureStateMachineTests {
         #expect(step.events.isEmpty)
     }
 
+    @Test("局部指标正常时显示未评估维度，不误报为全身姿态良好")
+    func partialNormalStateMarksUnassessedMetric() {
+        let headOnlyStandard = PostureClassification.posture(
+            .standard,
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.05, validJointCount: 5)
+        )
+        let trunkOnlyStandard = PostureClassification.posture(
+            .standard,
+            PostureMetrics(trunkLeanDegrees: 2, headForwardRatio: nil, validJointCount: 6)
+        )
+
+        var headMachine = PostureStateMachine()
+        let headStep = headMachine.step(headOnlyStandard, at: 0)
+        #expect(headStep.state == .partialNormal(.headOnly))
+        #expect(headStep.state.displayName.contains("未评估"))
+        #expect(headStep.state != .normal)
+
+        var trunkMachine = PostureStateMachine()
+        let trunkStep = trunkMachine.step(trunkOnlyStandard, at: 0)
+        #expect(trunkStep.state == .partialNormal(.trunkOnly))
+        #expect(trunkStep.state.displayName.contains("未评估"))
+        #expect(trunkStep.state != .normal)
+    }
+
+    @Test("髋部遮挡的头颈异常保留时间去抖、确认与恢复为局部正常")
+    func partialHeadAbnormalUsesTimeDebounce() {
+        let headOnlyForward = PostureClassification.posture(
+            .forwardHead,
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.36, validJointCount: 5)
+        )
+        let headOnlyStandard = PostureClassification.posture(
+            .standard,
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.06, validJointCount: 5)
+        )
+        var machine = PostureStateMachine()
+        _ = machine.step(headOnlyForward, at: 0)
+        let stillDebouncing = machine.step(headOnlyForward, at: 2.9)
+        #expect(stillDebouncing.state == .partialNormal(.headOnly))
+        #expect(stillDebouncing.events.isEmpty)
+
+        let suspect = machine.step(headOnlyForward, at: 3.0)
+        #expect(suspect.state == .suspect(.forwardHead))
+        #expect(suspect.events.isEmpty)
+
+        let confirm = machine.step(headOnlyForward, at: 6.0)
+        #expect(confirm.state == .confirmed(.forwardHead))
+        #expect(confirm.events.count == 1)
+        guard case .confirmed(let episode) = confirm.events.first else {
+            Issue.record("期望 confirmed 事件")
+            return
+        }
+        #expect(episode.peakHeadForwardRatio == 0.36)
+        #expect(episode.peakAngleDegrees == nil)
+
+        _ = machine.step(headOnlyStandard, at: 7.0)
+        let recovered = machine.step(headOnlyStandard, at: 8.5)
+        #expect(recovered.state == .partialNormal(.headOnly))
+        #expect(recovered.events.count == 1)
+        guard case .recovered(let ended) = recovered.events.first else {
+            Issue.record("期望 recovered 事件")
+            return
+        }
+        #expect(ended.endedAt == 7.0)
+    }
+
+    @Test("局部正常状态可持久化为快照并保持未评估语义")
+    func partialStateSnapshotCodable() throws {
+        let snapshot = PostureSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            state: .partialNormal(.headOnly),
+            jointCount: 5,
+            trunkAngleDegrees: nil,
+            headForwardRatio: 0.08
+        )
+        let data = try JSONEncoder().encode(snapshot)
+        let decoded = try JSONDecoder().decode(PostureSnapshot.self, from: data)
+        #expect(decoded == snapshot)
+        #expect(decoded.state.displayName.contains("未评估"))
+    }
+
     @Test("异常片段分别记录躯干角峰值与头前倾比峰值")
     func episodeRecordsMatchingPeaks() {
         let forwardSmall = PostureClassification.posture(
