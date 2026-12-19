@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import SwiftData
 import Testing
@@ -549,6 +550,24 @@ struct SiriIntentServicesTests {
 
         // App Shortcuts 注册数量（保留原有入口并扩展新动作）
         #expect(PostureShortcuts.appShortcuts.count >= 9)
+    }
+
+    @Test("核心查询与设置 Intent 在 iOS 27.3 暴露为 Siri AI Tool")
+    func toolIntentConformance() {
+        if #available(iOS 27.3, *) {
+            let tools: [any ToolIntent] = [
+                QueryPostureStatsIntent(),
+                QueryPostureStatusIntent(),
+                QueryLatestMeasurementIntent(),
+                SummarizeWorkplaceIntent(),
+                SetReminderIntervalIntent(),
+                SetReminderStyleIntent(),
+                SetVoiceReminderIntent()
+            ]
+            #expect(tools.count == 7)
+        }
+        // 模拟器运行时为 iOS 27.0 时不会执行上面的 27.3 分支；
+        // 测试目标仍会随 App 以 iOS 27.3 SDK 编译，从而验证 ToolIntent 一致性声明可编译。
     }
 
     // MARK: - Helpers

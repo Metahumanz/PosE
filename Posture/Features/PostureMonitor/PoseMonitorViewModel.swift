@@ -206,7 +206,7 @@ final class PoseMonitorViewModel {
         collector.reset()
         calibrationProgress = collector.progress
         stateMachine.reset()
-        state = .noPerson
+        state = .detecting
     }
 
     /// 校准上下文：不同回放场景（不同人物/机位）、合成骨架与摄像头互不复用校准结果。
@@ -249,7 +249,7 @@ final class PoseMonitorViewModel {
         }
     }
 
-    private func handle(_ frame: PoseFrame) {
+    func handle(_ frame: PoseFrame) {
         currentFrame = frame
         imageAspect = frame.imageAspect
         updateFPS(at: frame.timestamp)
@@ -261,12 +261,23 @@ final class PoseMonitorViewModel {
         if isCalibrating {
             collector.add(frameMetrics)
             calibrationProgress = collector.progress
-            if collector.isComplete {
-                completeCalibration()
-            }
+            guard collector.isComplete else { return }
+            guard completeCalibration() else { return }
+            // 校准完成帧立即用新基准分类，避免界面在下一帧到达前短暂显示“未检测到人体”。
+            let calibratedClassifier = PostureClassifier(calibration: settings.calibration)
+            processMonitoringFrame(frame, metrics: frameMetrics, classifier: calibratedClassifier)
             return
         }
 
+        processMonitoringFrame(frame, metrics: frameMetrics, classifier: classifier)
+    }
+
+    private func processMonitoringFrame(
+        _ frame: PoseFrame,
+        metrics frameMetrics: PostureMetrics,
+        classifier: PostureClassifier
+    ) {
+        metrics = frameMetrics
         let classification = classifier.classify(frame)
         let step = stateMachine.step(classification, at: frame.timestamp)
         state = step.state
@@ -317,13 +328,14 @@ final class PoseMonitorViewModel {
         }
     }
 
-    private func completeCalibration() {
+    private func completeCalibration() -> Bool {
         guard let calibration = collector.makeCalibration() else {
             isCalibrating = false
             collector.reset()
             calibrationProgress = collector.progress
+            state = .detecting
             errorMessage = "校准失败：未采集到足够有效帧，请保持头部与肩部（以及躯干评估时的髋部）入镜后重试。"
-            return
+            return false
         }
         settings.setCalibration(calibration)
         SharedDefaults.calibrationContextID = Self.calibrationContextID(for: input, replaySceneID: replayScene.id)
@@ -331,9 +343,10 @@ final class PoseMonitorViewModel {
         collector.reset()
         calibrationProgress = collector.progress
         stateMachine.reset()
-        state = .noPerson
+        state = .detecting
         metrics = .empty
         errorMessage = nil
+        return true
     }
 
     private func updateFPS(at timestamp: TimeInterval) {

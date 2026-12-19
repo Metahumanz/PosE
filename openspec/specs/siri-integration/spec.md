@@ -43,11 +43,15 @@
 - **THEN** 语音提醒开关立即保存并生效，状态机与监测记录仍正常工作
 
 ### Requirement: Siri AI 工具集成
-在 iOS 27.3 及以上系统中，核心 App Intent SHALL 通过 `@AppIntent(.tool)` 暴露为 Siri AI Tool，并 MUST 提供标题、描述与参数说明等元数据。
+在 iOS 27.3 及以上系统中，核心查询、设置与综合摘要类 App Intent SHALL 暴露为 Siri AI Tool（`ToolIntent` 一致性），并 MUST 提供中文标题、描述与参数说明。工程最低部署版本保持 iOS 27.0 时，MAY 使用 `@available(iOS 27.3, *) extension ...: ToolIntent {}` 表达与 `@AppIntent(.tool)` 等价的工具一致性；开始/结束监测与打开测量等需打开 App 的 Intent 保持普通 App Intent。当前 SDK 无公开 App Skill 注册 API，综合摘要 Intent MUST NOT 宣称为 App Skill。
+
+#### Scenario: iOS 27.3 工具一致性编译
+- **WHEN** 使用 Xcode 27.3 / iOS 27.3 SDK 构建应用且最低部署版本为 iOS 27.0
+- **THEN** 7 个查询/设置/综合摘要类 Intent 具备 iOS 27.3 可用的 `ToolIntent` 一致性，应用编译与 App Intents 元数据提取通过，iOS 27.0 上 App Shortcuts 仍可用
 
 #### Scenario: 真机 Siri 调用自定义工具
-- **WHEN** 用户在支持 Siri AI 的 iOS 27.3 真机上用自然语言请求查询坐姿状态或设置提醒间隔
-- **THEN** Siri 识别并调用对应 Intent，返回正确结果
+- **WHEN** 用户在支持 Siri AI 的 iOS 27.3 真机上用自然语言请求查询坐姿状态、设置提醒间隔或生成综合摘要
+- **THEN** Siri 识别并调用对应 Siri AI Tool，返回正确结果（仅模拟器阶段尚未在真机验证）
 
 ### Requirement: App Shortcuts 注册
 核心指令 SHALL 通过 AppShortcutsProvider 注册，快捷短语 MUST 包含应用名称占位符，以便系统“零配置”发现；除原有开始姿态监测、查询坐姿状态、设置提醒间隔外，SHALL 扩展结束姿态监测、查询姿态统计摘要、查询最新环境测量结果、姿态与环境综合摘要、打开环境测量与设置提醒文案风格。
@@ -112,8 +116,8 @@
 - **WHEN** 用户说“用 Posture 打开环境测量”
 - **THEN** 应用启动并选中“测量”Tab，按环境支持情况进入 AR 测量或标识的模拟空间
 
-### Requirement: 综合摘要 Skill
-系统 SHALL 提供组合姿态统计与环境测量数据的综合摘要能力（App Skill 兼容实现）：按所选时间范围与来源绑定同一来源的统计与测量摘要，包含姿态统计关键指标、趋势与各测量项目最新数值；模拟来源 MUST 在摘要中明确标注为演示数据，真实与模拟 MUST NOT 混合；无数据部分 MUST 如实说明。
+### Requirement: 综合摘要
+系统 SHALL 提供组合姿态统计与环境测量数据的综合摘要查询能力：按所选时间范围与来源绑定同一来源的统计与测量摘要，包含姿态统计关键指标、趋势与各测量项目最新数值；模拟来源 MUST 在摘要中明确标注为演示数据，真实与模拟 MUST NOT 混合；无数据部分 MUST 如实说明。该能力为组合查询 Intent（iOS 27.3 起同时可作为 Siri AI Tool），MUST NOT 宣称为 App Skill。
 
 #### Scenario: 真实记录综合摘要
 - **WHEN** 用户请求生成真实记录的综合摘要

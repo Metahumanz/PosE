@@ -1,8 +1,10 @@
 import AppIntents
 import Foundation
 
-// 说明：当前工程基于 Xcode 27.2 / iOS 27.2 SDK，不含 iOS 27.3 的 ToolIntent / @AppIntent(.tool)。
-// 各 Intent 已提供完整的中文标题、描述、结构化参数与参数说明，升级到 27.3 SDK 后可直接为适合的 Intent 添加工具标注并做 Siri 真机联调。
+// 说明：当前工程使用 Xcode 27.3 / iOS 27.3 SDK 编译，但最低部署版本为 iOS 27.0（模拟器运行时为 iOS 27.0）。
+// 查询、设置与综合摘要类 Intent 通过下方 iOS 27.3 可用性受限的 `ToolIntent` 扩展暴露为 Siri AI Tool；
+// 这与 `@AppIntent(.tool)` 宏展开的一致性相同，同时不影响 iOS 27.0 上 App Shortcuts 的可用性。
+// 当前 SDK 未提供公开的 App Skill 注册 API，因此不将任何 Intent 宣称为 App Skill。
 
 // MARK: - 开始 / 结束监测（需要摄像头，打开 App 并衔接现有监测流程）
 
@@ -199,7 +201,7 @@ struct OpenEnvironmentMeasureIntent: AppIntent {
     }
 }
 
-// MARK: - 综合摘要（组合姿态统计与工作环境数据，App Skill 兼容实现）
+// MARK: - 综合摘要（组合姿态统计与工作环境数据的查询 Intent；iOS 27.3 起同时暴露为 Siri AI Tool，非 App Skill）
 
 struct SummarizeWorkplaceIntent: AppIntent {
     static let title: LocalizedStringResource = "生成姿态与环境综合摘要"
@@ -224,6 +226,31 @@ struct SummarizeWorkplaceIntent: AppIntent {
         return .result(dialog: IntentDialog(stringLiteral: dialog))
     }
 }
+
+// MARK: - iOS 27.3 Siri AI Tools
+
+// 查询、设置与综合摘要类 Intent 在 iOS 27.3 及以上系统中暴露为 Siri AI Tool。
+// 开始/结束监测与打开测量需要打开 App 并衔接界面，仍保留为普通 App Intent 与 App Shortcut。
+@available(iOS 27.3, *)
+extension QueryPostureStatsIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension QueryPostureStatusIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension QueryLatestMeasurementIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension SummarizeWorkplaceIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension SetReminderIntervalIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension SetReminderStyleIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension SetVoiceReminderIntent: ToolIntent {}
 
 // MARK: - App Shortcuts（保留系统快捷指令入口）
 
