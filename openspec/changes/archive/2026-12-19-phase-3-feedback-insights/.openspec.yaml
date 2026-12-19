@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 实现确定性姿态统计与环境摘要（Swift Charts 可视化）、结构化上下文与本地/云端 AI 综合分析、Keychain 云端配置及四种语音文案风格
+affected_areas:
+  - feedback-insights
+  - ai-analysis
+  - ios-app

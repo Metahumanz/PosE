@@ -12,6 +12,61 @@ struct SettingsScreen: View {
                     Stepper(value: $settings.reminderIntervalMinutes, in: 5...120, step: 5) {
                         LabeledContent("提醒间隔", value: "\(settings.reminderIntervalMinutes) 分钟")
                     }
+                    Picker("语音文案风格", selection: $settings.reminderPhraseStyle) {
+                        ForEach(ReminderStyle.allCases) { style in
+                            Text(style.title).tag(style)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings-reminder-style")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("文案示例（\(settings.reminderPhraseStyle.title)）")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(PosturePhrases.reminder(for: .forwardHead, style: settings.reminderPhraseStyle))
+                            .font(.footnote)
+                    }
+                }
+
+                Section("AI 分析模型") {
+                    Picker("模型来源", selection: $settings.analysisModelSource) {
+                        ForEach(AnalysisModelSource.allCases) { source in
+                            Text(source.title).tag(source)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings-model-source")
+                    Text(settings.analysisModelSource.detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    if settings.analysisModelSource == .cloud {
+                        TextField("Base URL（如 https://api.deepseek.com/v1）", text: $settings.cloudBaseURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .accessibilityIdentifier("settings-cloud-base-url")
+                        TextField("模型名称（如 deepseek-chat）", text: $settings.cloudModel)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("settings-cloud-model")
+                        SecureField("API Key", text: $settings.cloudAPIKey)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("settings-cloud-api-key")
+                        LabeledContent(
+                            "API Key 状态",
+                            value: settings.cloudAPIKey.isEmpty ? "未配置" : "已保存到本机钥匙串"
+                        )
+                        if let message = settings.cloudConfig.validationMessage, !settings.cloudBaseURL.isEmpty || !settings.cloudModel.isEmpty || !settings.cloudAPIKey.isEmpty {
+                            Text(message)
+                                .font(.footnote)
+                                .foregroundStyle(.orange)
+                        }
+                        Text("云端模型默认关闭，仅在手动选择云端并点击生成时发送结构化统计与测量数值，不上传摄像头画面。Base URL 填 OpenAI 兼容地址，系统自动拼接 /chat/completions；API Key 仅保存在本机钥匙串（Keychain），不写入项目或 Git。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("个人校准") {

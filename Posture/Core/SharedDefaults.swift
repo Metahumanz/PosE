@@ -8,6 +8,10 @@ enum SharedDefaults {
         static let latestSnapshot = "posture.latestSnapshot"
         static let latestMeasurementMeters = "posture.latestMeasurementMeters"
         static let calibration = "posture.calibration"
+        static let reminderPhraseStyle = "posture.reminderPhraseStyle"
+        static let analysisModelSource = "posture.analysisModelSource"
+        static let cloudBaseURL = "posture.cloudBaseURL"
+        static let cloudModel = "posture.cloudModel"
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -71,5 +75,41 @@ enum SharedDefaults {
                 defaults.removeObject(forKey: Key.calibration)
             }
         }
+    }
+
+    static var reminderPhraseStyle: ReminderStyle {
+        get {
+            guard let raw = defaults.string(forKey: Key.reminderPhraseStyle),
+                  let style = ReminderStyle(rawValue: raw) else {
+                return .gentle
+            }
+            return style
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Key.reminderPhraseStyle)
+        }
+    }
+
+    static var analysisModelSource: AnalysisModelSource {
+        get {
+            guard let raw = defaults.string(forKey: Key.analysisModelSource),
+                  let source = AnalysisModelSource(rawValue: raw) else {
+                return .local
+            }
+            return source
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Key.analysisModelSource)
+        }
+    }
+
+    static var cloudBaseURL: String {
+        get { defaults.string(forKey: Key.cloudBaseURL) ?? "" }
+        set { defaults.set(newValue, forKey: Key.cloudBaseURL) }
+    }
+
+    static var cloudModel: String {
+        get { defaults.string(forKey: Key.cloudModel) ?? "" }
+        set { defaults.set(newValue, forKey: Key.cloudModel) }
     }
 }

@@ -1,17 +1,71 @@
 import AVFoundation
 import Foundation
 
-enum PosturePhrases {
-    static func reminder(for postureClass: PostureClass) -> String {
-        switch postureClass {
-        case .forwardHead: "检测到颈部前倾，请收下巴，让耳朵回到肩膀正上方。"
-        case .trunkLean: "检测到躯干倾斜，请挺直背部，坐正身体。"
-        case .standard: "坐姿标准，请继续保持。"
+/// 语音文案风格：温柔、严厉、幽默、简洁。
+enum ReminderStyle: String, CaseIterable, Identifiable, Codable, Sendable {
+    case gentle
+    case strict
+    case humorous
+    case concise
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .gentle: "温柔"
+        case .strict: "严厉"
+        case .humorous: "幽默"
+        case .concise: "简洁"
         }
     }
 
-    static func recovery(for postureClass: PostureClass) -> String {
-        "坐姿已恢复，请继续保持。"
+    var detail: String {
+        switch self {
+        case .gentle: "语气柔和、安抚式提醒"
+        case .strict: "直接严肃、强调纠正"
+        case .humorous: "轻松幽默、带点调侃"
+        case .concise: "一句话、最短最直接"
+        }
+    }
+}
+
+enum PosturePhrases {
+    static func reminder(for postureClass: PostureClass, style: ReminderStyle = .gentle) -> String {
+        switch style {
+        case .gentle:
+            switch postureClass {
+            case .forwardHead: "检测到颈部前倾，别着急，慢慢收一下下巴，让耳朵回到肩膀正上方。"
+            case .trunkLean: "身体有点歪了，舒展一下背部，慢慢坐正就好。"
+            case .standard: "坐姿标准，继续保持这个舒服的状态。"
+            }
+        case .strict:
+            switch postureClass {
+            case .forwardHead: "颈部前倾超标，立刻收下巴、抬头坐正！"
+            case .trunkLean: "躯干倾斜明显，马上挺直背部坐正！"
+            case .standard: "坐姿标准，保持住！"
+            }
+        case .humorous:
+            switch postureClass {
+            case .forwardHead: "脖子又偷偷往前探啦，快收回来，别让颈椎加班～"
+            case .trunkLean: "嘿，身体快歪成问号了，快坐直一点！"
+            case .standard: "坐姿在线，继续保持，颈椎给你点赞！"
+            }
+        case .concise:
+            switch postureClass {
+            case .forwardHead: "颈部前倾，收下巴。"
+            case .trunkLean: "躯干倾斜，坐直。"
+            case .standard: "坐姿标准。"
+            }
+        }
+    }
+
+    static func recovery(for postureClass: PostureClass, style: ReminderStyle = .gentle) -> String {
+        switch style {
+        case .gentle: "坐姿已恢复，保持这个舒服的状态。"
+        case .strict: "已恢复标准坐姿，继续保持。"
+        case .humorous: "赞，坐姿回归正轨，继续保持！"
+        case .concise: "坐姿已恢复。"
+        }
     }
 }
 

@@ -218,12 +218,16 @@ final class PoseMonitorViewModel {
             case .confirmed(let info):
                 recorder?.episodeConfirmed(info)
                 if settings.voiceReminderEnabled {
-                    speechPlayer.speak(PosturePhrases.reminder(for: info.postureClass))
+                    speechPlayer.speak(
+                        PosturePhrases.reminder(for: info.postureClass, style: settings.reminderPhraseStyle)
+                    )
                 }
             case .recovered(let info):
                 recorder?.episodeRecovered(info)
                 if settings.voiceReminderEnabled {
-                    speechPlayer.speak(PosturePhrases.recovery(for: info.postureClass))
+                    speechPlayer.speak(
+                        PosturePhrases.recovery(for: info.postureClass, style: settings.reminderPhraseStyle)
+                    )
                 }
             }
         }

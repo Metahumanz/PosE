@@ -1,8 +1,9 @@
-# Posture（Phase 2）
+# Posture（Phase 3）
 
 原生 iOS 个人坐姿及工作环境管理应用。Phase 0 完成工程骨架与四项技术验证（真机验证后置）；Phase 1 完成模拟器优先的姿态监测业务（输入源抽象、个人校准、姿态分类、持续时间状态机、TTS 语音提醒、SwiftData 监测会话）。
-Phase 2 完成 AR 工作环境测量：5 类手动测量项目（地面基准点、桌面高度、座椅高度、显示器相对桌面高度、坐姿位置到显示器水平距离）、真实 ARKit 与明确标识的模拟空间数据源共享计算与会话逻辑、模拟空间示意场景点选、SwiftData 测量记录与历史页、侧面拍摄引导与监测实际时长统计。
-Foundation Models、Siri AI Tool、真实 ARKit 空间追踪与精度仍为待真机验收项。
+Phase 2 完成 AR 工作环境测量：5 类手动测量项目（地面基准点、桌面高度、座椅高度、显示器相对桌面高度、坐姿位置到显示器水平距离）、真实 ARKit 与明确标识的模拟空间数据源共享计算与会话逻辑、SwiftData 测量记录与历史页、侧面拍摄引导与监测实际时长统计。
+Phase 3 完成智能分析与个性化反馈：今日 / 近七日确定性统计（有效监测时长、参考姿态占比、异常时长、提醒次数与趋势，Swift Charts 可视化）、真实与模拟记录分开统计、环境摘要与数值趋势、结构化上下文与本地 Foundation Models 结构化输出报告、OpenAI 兼容云端模型（模型 / Base URL / API Key，Keychain 保存）、温柔 / 严厉 / 幽默 / 简洁四种提醒文案风格。
+Foundation Models 真实生成、真实云端服务调用、Siri AI Tool、真实 ARKit 空间追踪与精度仍为待真机/配置验收项。
 
 ## 环境要求
 
@@ -34,7 +35,9 @@ xcrun devicectl device install app --device <UDID> \
 
 # 规格校验
 openspec validate --specs && openspec validate phase-0-foundation
-# Phase 1 已完成并归档：openspec/changes/archive/2026-12-19-phase-1-posture-monitor
+# 已完成并归档：openspec/changes/archive/2026-12-19-phase-1-posture-monitor
+# 已完成并归档：openspec/changes/archive/2026-12-19-phase-2-environment-measurement
+# 已完成并归档：openspec/changes/archive/2026-12-19-phase-3-feedback-insights
 
 # 真实图片 / 测试视频算法验证（macOS 宿主，复用生产源码）
 ./Scripts/verify_pose_pipeline.sh
@@ -50,10 +53,11 @@ xcodebuild -project Posture.xcodeproj -scheme Posture -sdk iphonesimulator \
 
 ## 验证分层
 
-- 模拟器单元测试：分类器、校准、状态机、演示序列、SwiftData 内存持久化；iOS 模拟器无 Vision 人体姿态计算设备，两项 Vision 测试在模拟器自动跳过、真机启用。
+- 模拟器单元测试：分类器、校准、状态机、演示序列、测量领域与流程、SwiftData 内存持久化、确定性统计与环境摘要、分析上下文、云端 provider（URLProtocol 模拟）与 Keychain、ViewModel 流程；iOS 模拟器无 Vision 人体姿态计算设备，两项 Vision 测试在模拟器自动跳过、真机启用。
 - 实际算法验证：`Scripts/verify_pose_pipeline.sh` 用真实图片（PoseMon 开源样本，见 `PostureTests/Fixtures/NOTICE.txt`）与由其合成的测试视频跑生产 Vision 适配层 + 分类器。
+- 模拟器 UI 测试：`PostureUITests` 覆盖模拟空间测量完整流程（测量→保存→历史→重测→再保存）及分析页（真实/模拟来源切换、今日/近七日、生成入口、设置页四种文案风格）。
 - 模拟器 UI：默认使用带“演示数据源 · 模拟关键点”标识的演示输入，自动循环标准/颈部前倾/躯干倾斜/无人场景。
-- 真机验证：待验证（不阻塞开发）。
+- 真机验证：待验证（不阻塞开发），包括 Foundation Models 结构化输出与真实云端服务调用（需用户自行配置 OpenAI 兼容端点与 API Key，Keychain 保存）。
 
 ## 文档
 

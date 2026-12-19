@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 姿态监测 | 前置摄像头实时人体关键点、个人校准、异常姿态判定、语音提醒 | `openspec/specs/posture-monitoring/spec.md` |
 | 环境测量 | ARKit 空间追踪、表面取点、两点三维距离测量 | `openspec/specs/environment-measurement/spec.md` |
-| 智能反馈 | 本地监测记录、提醒设置、Foundation Models 端侧分析、可替换云端接口 | `openspec/specs/feedback-insights/spec.md` |
+| 智能反馈 | 今日/近七日确定性统计与 Swift Charts 可视化、环境摘要、提醒设置（间隔与温柔/严厉/幽默/简洁文案风格）、Foundation Models 端侧结构化分析、OpenAI 兼容云端模型（Keychain 配置） | `openspec/specs/feedback-insights/spec.md` |
 | Siri 集成 | App Intents / App Shortcuts、iOS 27.3 Siri AI Tools（`@AppIntent(.tool)`） | `openspec/specs/siri-integration/spec.md` |
 
 约束：本地优先，摄像头画面默认不上传云端；只用 Apple 原生框架，不引入第三方依赖；不过度设计，按 Phase 增量交付。
@@ -18,11 +18,11 @@
 - 语言与工程：Swift 6（Swift 6 language mode）、SwiftUI、Swift Observation（UI 侧 `@MainActor @Observable`）、SwiftData（Phase 2 引入）、XcodeGen 管理工程文件。
 - 模块划分（代码目录对应）：
   - `Posture/App`：App 入口（注入 SwiftData 容器）、4 个 Tab 的根视图（监测 / 测量 / 分析 / 设置）。
-  - `Posture/Domain`：与 UI/摄像头无关的纯逻辑——`PoseFrame`、`PostureClassifier`（分类/指标/阈值/校准结构）、`CalibrationCollector`、`PostureStateMachine`、`DemoPoseFactory`。
-  - `Posture/Core`：`AppRouter`、`AppSettings`（UserDefaults 持久化 + Observation）、`SharedDefaults`（与 App Intent 共享的轻量数据）、`PostureModels`、`SpeechReminder`（AVSpeechSynthesizer）、`Persistence/`（SwiftData 会话与异常片段模型 + 记录器）。
+  - `Posture/Domain`：与 UI/摄像头无关的纯逻辑——`PoseFrame`、`PostureClassifier`（分类/指标/阈值/校准结构）、`CalibrationCollector`、`PostureStateMachine`、`DemoPoseFactory`、`MeasurementModels`、`InsightsModels`（来源分离统计/趋势/环境摘要/格式化）、`AnalysisModels`（结构化上下文/提示词/报告/云端配置）。
+  - `Posture/Core`：`AppRouter`、`AppSettings`（UserDefaults 持久化 + Observation + Keychain API Key）、`SharedDefaults`（与 App Intent 共享的轻量数据）、`PostureModels`、`KeychainStore`、`SpeechReminder`（AVSpeechSynthesizer + 四种文案风格）、`Persistence/`（SwiftData 会话、异常片段、测量记录模型与记录器及统计适配）。
   - `Posture/Features/PostureMonitor`：输入源 `PoseFrameSource`（`CameraPoseFrameSource`、`DemoPoseFrameSource`）、`PoseDetectionService`（Vision 适配层）、`VideoPoseProcessor`（录制视频离线逐帧）、`PoseMonitorViewModel`、`PostureMonitorScreen`、历史记录页、预览与骨架叠加视图。
   - `Posture/Features/EnvironmentMeasure`：`EnvironmentMeasureViewModel`（模式/项目/会话/保存）、`ARMeasureContainer`（RealityKit `ARView` + ARKit raycast，受控点位渲染）、`SimulatedSpaceView`（模拟空间示意场景与可点选模拟测点）、`EnvironmentMeasureScreen`、`MeasurementHistoryView`；领域逻辑在 `Posture/Domain/MeasurementModels.swift`，持久化在 `Posture/Core/Persistence/MeasurementRecord.swift`。
-  - `Posture/Features/AIAnalysis`：`PostureAIModel`（Foundation Models `SystemLanguageModel` / `LanguageModelSession`）、分析页。
+  - `Posture/Features/AIAnalysis`：`AIAnalysisViewModel`（来源/周期重算、生成与阻塞原因）、`AnalysisReportProviders`（`AnalysisReportProviding`、`LocalFoundationModelProvider` 结构化输出、`OpenAICompatibleProvider`）、分析页（统计卡片、趋势、Swift Charts 图表与环境摘要、AI 综合分析与报告）。
   - `Posture/Features/Siri`：`StartMonitoringIntent`、`QueryPostureStatusIntent`、`SetReminderIntervalIntent`、`PostureShortcuts: AppShortcutsProvider`。
 - 数据流：摄像头帧 → Vision 关键点 → `PostureAnalyzer` → `PostureSnapshot` → `SharedDefaults`/`AppSettings` → AI 分析 / Siri 查询。摄像头画面只在本机内存中流转，不落盘、不上传。
 
@@ -33,7 +33,7 @@
 | Phase 0（已提交基线） | 环境检查、PoseMon 与 Apple 文档调研、基线文档、工程与 Git、四项技术验证骨架 | 模拟器构建/测试/冒烟通过；**真机四项（摄像头+Vision、ARKit、Foundation Models、Siri AI Tool）标记为待验证，不阻塞后续阶段** |
 | Phase 1 姿态监测 MVP（模拟器优先） | 输入源抽象与演示数据源、个人校准、姿态分类、持续时间状态机、TTS 语音提醒、监测会话与 SwiftData 持久化、真实图片/视频算法验证 | 模拟器测试全通过、演示流程可完整体验、真实图片/合成视频分类正确；真机补充验收后置 |
 | Phase 2 环境测量（模拟器优先） | 5 类手动测量项目（地面基准/桌面高度/座椅高度/显示器相对桌面高度/坐姿到显示器水平距离）、ARKit 与模拟空间数据源共享计算与会话逻辑、SwiftData 测量记录与历史、侧面拍摄引导、监测时长统计 | 模拟器单元/流程/UI 测试全通过（测量→保存→历史→重测）；真实 ARKit 追踪与精度待真机验证 |
-| Phase 3 智能反馈 | 历史仪表盘与统计、个性化提醒设置、端侧模型生成报告、可替换云端模型接口 | 无网络可用端侧闭环；云端需显式开启 |
+| Phase 3 智能反馈（模拟器优先） | 今日/近七日确定性统计与 Swift Charts、环境摘要（最新值与数值趋势）、结构化上下文、本地 Foundation Models 结构化报告、OpenAI 兼容云端接口（Keychain 配置）、四种提醒文案风格 | 模拟器统计/云端/Keychain/VM 单测与 UI 测试通过；真实端侧生成与真实云端服务调用待真机/用户配置验证 |
 | Phase 4 Siri 深化 | 查询历史报告、按对象查询测量结果、修改更多设置、Siri AI Skills/Tools 全量元数据 | 真机 Siri 自然语言调用通过 |
 
 ## 关键决策（Phase 0）
@@ -58,13 +58,18 @@
 - D15 模拟空间数据源：`SimulatedSpace` 预置 5 个三维测点（地面 0 / 桌面 0.74m / 椅面 0.45m / 显示器 1.05m / 坐姿位置 1.10m），`SimulatedSpaceView` 示意场景点选；模拟器默认该模式并明确标识“模拟点，非真实 AR 测量”。
 - D16 测量记录持久化：`MeasurementRecord`（项目、数值米、来源、三维起终点、时间）；保存后同步 `latestMeasurementMeters` 供 Siri/AI 使用；历史页 `@Query` 倒序展示。
 - D17 监测时长统计：`MonitoringSessionRecord` 新增 `standardSeconds/suspectSeconds/confirmedSeconds/noPersonSeconds`，按相邻帧时间戳差值累计实际秒数，历史展示时长；同时为摄像头模式增加侧面拍摄引导。
+- D18 确定性统计与来源分离：`RecordOrigin` 将摄像头/AR 归为真实记录、演示数据源/模拟空间归为模拟记录，分别统计并明确标识；`PostureStatistics` 按今日/近七日与自然日分桶计算有效监测时长（标准+疑似+确认，不含无人）、参考姿态占比、异常时长、提醒次数及较昨日/前七日趋势；`EnvironmentSummarizer` 只按数值比较测量变化，不比较世界坐标。
+- D19 结构化上下文与报告：`AnalysisReportContext`（JSON，仅统计与测量数值，不含画面/关键点/坐标）+ `AnalysisReportContent`（总体总结/习惯分析/建议）；模拟上下文强制携带演示数据声明，报告卡片标注来源。
+- D20 模型接口：`AnalysisReportProviding` 抽象；本地 `LocalFoundationModelProvider` 使用 Foundation Models `@Generable` 结构化输出；云端 `OpenAICompatibleProvider` 调用 OpenAI 兼容 `/chat/completions`（`response_format: json_object`），兼容代码块包裹的 JSON 并分类错误。
+- D21 云端配置安全：API Key 仅保存在本机 Keychain；模型来源默认本地，Base URL 与模型名称默认空，需用户显式选择云端并配置后才发起请求；请求只含结构化统计与测量数值。
+- D22 提醒文案风格：`ReminderStyle`（温柔/严厉/幽默/简洁）持久化并在监测语音提醒与恢复提示中生效，设置页提供分段选择与文案示例。
 
 ## 验证分层（Phase 1 起）
 
 1. **模拟测试**：`sh PostureTests` 单元测试（分类、校准、状态机、演示序列、SwiftData 内存持久化）。
 2. **实际算法测试**：`Scripts/verify_pose_pipeline.sh` 在 macOS 宿主编译并运行生产源码，处理真实图片 `standard_012.jpg`/`forwardhead_010.jpg` 与测试视频 `posture_demo.mp4`（由真实图片合成，非真人录制；`VideoPoseProcessor` 支持任意录制视频）。
-3. **模拟器 UI 测试与冒烟**：`PostureUITests`（模拟器完整测量流程：选择项目→点选模拟测点→结果→保存→历史→重测→再保存，附截图）；监测演示数据源自跑截图确认“姿态良好 → 颈部前倾（确认异常）”。
-4. **真机验证（待验证）**：摄像头 + Vision、ARKit 空间追踪与测量精度、Foundation Models、iOS 27.3 Siri AI Tool。
+3. **模拟器 UI 测试与冒烟**：`PostureUITests`（模拟器完整测量流程；分析页来源/周期切换与设置页文案风格，附截图）；监测演示数据源自跑截图确认“姿态良好 → 颈部前倾（确认异常）”。
+4. **真机验证（待验证）**：摄像头 + Vision、ARKit 空间追踪与测量精度、Foundation Models 结构化输出、真实云端服务（用户配置 OpenAI 兼容端点后）、iOS 27.3 Siri AI Tool。
 
 ## PoseMon 调研结论（Apache 2.0）
 
