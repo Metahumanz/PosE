@@ -38,20 +38,26 @@ struct CalibrationCollector: Sendable {
         trunkSamples.count >= requiredFrames || headSamples.count >= requiredFrames
     }
 
-    /// 至少得到一项指标时接受该帧，并分别追加可用指标样本；两项均不可计算时拒绝。
+    /// 至少得到一项指标时接受该帧，并分别维护连续样本：某指标缺失时仅重置该指标，不破坏另一仍有效指标的连续采样；两项均不可计算时拒绝并重置两项连续性。
     @discardableResult
     mutating func add(_ metrics: PostureMetrics) -> Bool {
         let trunk = metrics.trunkLeanDegrees
         let head = metrics.headForwardRatio
         guard trunk != nil || head != nil else {
             rejectedFrames += 1
+            trunkSamples.removeAll()
+            headSamples.removeAll()
             return false
         }
         if let trunk {
             trunkSamples.append(trunk)
+        } else {
+            trunkSamples.removeAll()
         }
         if let head {
             headSamples.append(head)
+        } else {
+            headSamples.removeAll()
         }
         return true
     }

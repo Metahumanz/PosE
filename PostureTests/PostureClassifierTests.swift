@@ -144,6 +144,14 @@ struct PostureClassifierTests {
         #expect(metrics.headForwardRatio == nil)
         #expect(metrics.evaluationScope == nil)
         #expect(classifier.classify(frame) == .insufficientData)
+
+        // 完整人体分支使用同一头点几何有效性检查：头点低于肩部时不计算头颈指标，但保留躯干评估。
+        let fullBodyBadHead = makeFrame(shoulderHalfWidth: 0.14, includeHips: true, headY: 0.60)
+        let fullMetrics = classifier.metrics(from: fullBodyBadHead)
+        #expect(fullMetrics.trunkLeanDegrees != nil)
+        #expect(fullMetrics.headForwardRatio == nil)
+        #expect(fullMetrics.evaluationScope == .trunkOnly)
+        #expect(classifier.classify(fullBodyBadHead).evaluationScope == .trunkOnly)
     }
 
     @Test("仅头颈校准基准可用于局部头颈相对阈值")

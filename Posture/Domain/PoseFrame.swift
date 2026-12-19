@@ -7,6 +7,9 @@ struct SampleBufferBox: @unchecked Sendable {
     let buffer: CMSampleBuffer
 }
 
+// CVPixelBuffer 通过 PixelBufferBox 与摄像头单帧检测在并发域间只读传递；显式声明其并发安全语义。
+extension CVPixelBuffer: @retroactive @unchecked Sendable {}
+
 struct PixelBufferBox: @unchecked Sendable {
     let buffer: CVPixelBuffer
 }

@@ -59,7 +59,7 @@ struct AnalysisProvidersTests {
         MockURLProtocol.handler = { request in
             captured.request = request
             captured.body = MockURLProtocol.bodyData(from: request)
-            let content = "```json\n{\"summary\":\"总体总结\",\"habitAnalysis\":\"习惯分析\",\"suggestions\":[\"建议一\",\"建议二\"]}\n```"
+            let content = "```json\n{\"summary\":\"总体总结\",\"habitAnalysis\":\"习惯分析\",\"suggestions\":[\"建议一\",\"建议二\",\"建议三\"]}\n```"
             let payload: [String: Any] = ["choices": [["message": ["content": content]]]]
             let data = try JSONSerialization.data(withJSONObject: payload)
             let response = HTTPURLResponse(
@@ -76,7 +76,7 @@ struct AnalysisProvidersTests {
             session: makeMockSession()
         )
         let report = try await provider.generateReport(context: context)
-        #expect(report == AnalysisReportContent(summary: "总体总结", habitAnalysis: "习惯分析", suggestions: ["建议一", "建议二"]))
+        #expect(report == AnalysisReportContent(summary: "总体总结", habitAnalysis: "习惯分析", suggestions: ["建议一", "建议二", "建议三"]))
 
         let request = try #require(captured.request)
         #expect(request.url?.absoluteString == "https://example.test/v1/chat/completions")
@@ -214,15 +214,31 @@ struct AnalysisProvidersTests {
 
     @Test("解析带代码块与说明文字的报告 JSON")
     func parseReportContent() throws {
-        let content = "这里是报告：\n```json\n{\"summary\":\" S \",\"habitAnalysis\":\"H\",\"suggestions\":[\" A \",\"\",\"B\"]}\n```\n完成"
+        let content = "这里是报告：\n```json\n{\"summary\":\" S \",\"habitAnalysis\":\"H\",\"suggestions\":[\" A \",\"\",\"B\",\"  \",\"C\"]}\n```\n完成"
         let report = try OpenAICompatibleProvider.parseReportContent(content)
-        #expect(report == AnalysisReportContent(summary: "S", habitAnalysis: "H", suggestions: ["A", "B"]))
+        #expect(report == AnalysisReportContent(summary: "S", habitAnalysis: "H", suggestions: ["A", "B", "C"]))
 
         #expect(throws: AnalysisProviderError.emptyReport) {
-            _ = try OpenAICompatibleProvider.parseReportContent("{\"summary\":\"\",\"habitAnalysis\":\"H\",\"suggestions\":[\"A\"]}")
+            _ = try OpenAICompatibleProvider.parseReportContent("{\"summary\":\"\",\"habitAnalysis\":\"H\",\"suggestions\":[\"A\",\"B\",\"C\"]}")
         }
         #expect(throws: AnalysisProviderError.self) {
             _ = try OpenAICompatibleProvider.parseReportContent("完全不是 JSON")
+        }
+    }
+
+    @Test("本地与云端共用结构校验：清理空建议后必须为 3–5 条")
+    func sharedReportStructureValidation() throws {
+        let tooFew = AnalysisReportContent(summary: " S ", habitAnalysis: "H", suggestions: ["A", " ", "B", ""])
+        #expect(!tooFew.isValid)
+        let valid = AnalysisReportContent(summary: " S ", habitAnalysis: " H ", suggestions: [" A ", "", "B", "C", "D"])
+        #expect(valid.isValid)
+        #expect(valid.normalized == AnalysisReportContent(summary: "S", habitAnalysis: "H", suggestions: ["A", "B", "C", "D"]))
+        let tooMany = AnalysisReportContent(summary: "S", habitAnalysis: "H", suggestions: ["1", "2", "3", "4", "5", "6"])
+        #expect(!tooMany.isValid)
+        #expect(throws: AnalysisProviderError.emptyReport) {
+            _ = try OpenAICompatibleProvider.parseReportContent(
+                "{\"summary\":\"S\",\"habitAnalysis\":\"H\",\"suggestions\":[\"1\",\"2\"]}"
+            )
         }
     }
 

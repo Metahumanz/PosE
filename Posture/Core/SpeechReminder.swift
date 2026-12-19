@@ -101,6 +101,11 @@ struct VoiceReminderGate: Equatable, Sendable {
         activeEpisodeAnnounced = false
         return voiceEnabled && announced
     }
+
+    /// 异常片段因无人、指标丢失、类别切换或开始校准而收尾时，清除待播报恢复标记但不播报。
+    mutating func discardPendingRecovery() {
+        activeEpisodeAnnounced = false
+    }
 }
 
 @MainActor

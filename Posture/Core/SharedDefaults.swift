@@ -7,6 +7,7 @@ enum SharedDefaults {
         static let voiceReminderEnabled = "posture.voiceReminderEnabled"
         static let latestSnapshot = "posture.latestSnapshot"
         static let latestMeasurementMeters = "posture.latestMeasurementMeters"
+        static let latestMeasurementSourceRawValue = "posture.latestMeasurementSource"
         static let calibration = "posture.calibration"
         static let calibrationContextID = "posture.calibrationContextID"
         static let reminderPhraseStyle = "posture.reminderPhraseStyle"
@@ -60,6 +61,20 @@ enum SharedDefaults {
                 defaults.set(newValue, forKey: Key.latestMeasurementMeters)
             } else {
                 defaults.removeObject(forKey: Key.latestMeasurementMeters)
+            }
+        }
+    }
+
+    /// 最近测距来源；旧版本可能只有数值没有来源，缺失时如实视为来源未知。
+    static var latestMeasurementSourceRawValue: String? {
+        get {
+            defaults.string(forKey: Key.latestMeasurementSourceRawValue)
+        }
+        set {
+            if let newValue {
+                defaults.set(newValue, forKey: Key.latestMeasurementSourceRawValue)
+            } else {
+                defaults.removeObject(forKey: Key.latestMeasurementSourceRawValue)
             }
         }
     }

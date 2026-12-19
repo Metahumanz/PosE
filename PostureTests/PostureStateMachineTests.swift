@@ -115,7 +115,7 @@ struct PostureStateMachineTests {
         #expect(secondEpisode.startedAt == 20)
     }
 
-    @Test("已确认片段在无人或类别切换时收尾")
+    @Test("已确认片段在无人或类别切换时收尾，但不视为真正恢复")
     func episodeEndsOnNoPersonOrClassSwitch() {
         var machine = PostureStateMachine()
         _ = machine.step(forward, at: 0)
@@ -123,13 +123,13 @@ struct PostureStateMachineTests {
 
         let noPerson = machine.step(.noPerson, at: 7.0)
         #expect(noPerson.state == .noPerson)
-        guard case .recovered(let first) = noPerson.events.first else {
-            Issue.record("期望 recovered 事件")
+        guard case .episodeEnded(let first) = noPerson.events.first else {
+            Issue.record("期望 episodeEnded 事件")
             return
         }
         #expect(first.endedAt == 7.0)
 
-        // 类别切换：新异常为独立片段
+        // 类别切换：新异常为独立片段，旧类别片段结束不是恢复
         _ = machine.step(lean, at: 10.0)
         let leanConfirm = machine.step(lean, at: 16.0)
         #expect(leanConfirm.state == .confirmed(.trunkLean))
@@ -138,8 +138,8 @@ struct PostureStateMachineTests {
         let switched = machine.step(forward, at: 17.0)
         #expect(switched.state == .normal)
         #expect(switched.events.count == 1)
-        guard case .recovered(let ended) = switched.events.first else {
-            Issue.record("期望旧类别 recovered 事件")
+        guard case .episodeEnded(let ended) = switched.events.first else {
+            Issue.record("期望旧类别 episodeEnded 事件")
             return
         }
         #expect(ended.postureClass == .trunkLean)
@@ -147,6 +147,38 @@ struct PostureStateMachineTests {
 
         let newSuspect = machine.step(forward, at: 20.0)
         #expect(newSuspect.state == .suspect(.forwardHead))
+    }
+
+    @Test("指标丢失与开始校准打断异常只收尾片段，不产生恢复事件")
+    func episodeEndsOnMetricLossAndCalibrationInterrupt() {
+        let headOnlyForward = PostureClassification.posture(
+            .forwardHead,
+            PostureMetrics(trunkLeanDegrees: nil, headForwardRatio: 0.36, validJointCount: 5)
+        )
+        let trunkOnlyStandard = PostureClassification.posture(
+            .standard,
+            PostureMetrics(trunkLeanDegrees: 2, headForwardRatio: nil, validJointCount: 6)
+        )
+        var machine = PostureStateMachine()
+        _ = machine.step(headOnlyForward, at: 0)
+        _ = machine.step(headOnlyForward, at: 6)
+        let metricLost = machine.step(trunkOnlyStandard, at: 7)
+        guard case .episodeEnded(let ended) = metricLost.events.first else {
+            Issue.record("指标丢失应仅结束片段而非恢复")
+            return
+        }
+        #expect(ended.endedAt == 7)
+
+        _ = machine.step(headOnlyForward, at: 10)
+        _ = machine.step(headOnlyForward, at: 16)
+        let interrupted = machine.endActiveEpisode(at: 17)
+        guard case .episodeEnded(let calibrationEnded) = interrupted else {
+            Issue.record("开始校准应收尾已确认片段但不产生恢复事件")
+            return
+        }
+        #expect(calibrationEnded.postureClass == .forwardHead)
+        #expect(calibrationEnded.endedAt == 17)
+        #expect(machine.endActiveEpisode(at: 18) == nil)
     }
 
     @Test("数据不足时进入检测中并结束异常片段")

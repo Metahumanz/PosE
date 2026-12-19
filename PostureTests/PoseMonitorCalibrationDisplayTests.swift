@@ -11,6 +11,7 @@ struct PoseMonitorCalibrationDisplayTests {
         let settings = AppSettings.shared
         let oldCalibration = settings.calibration
         let oldContextID = SharedDefaults.calibrationContextID
+        let oldSnapshot = settings.latestSnapshot
         defer {
             if oldCalibration.isCalibrated {
                 settings.setCalibration(oldCalibration)
@@ -18,6 +19,7 @@ struct PoseMonitorCalibrationDisplayTests {
                 settings.clearCalibration()
             }
             SharedDefaults.calibrationContextID = oldContextID
+            settings.restoreLatestSnapshot(oldSnapshot)
         }
         settings.clearCalibration()
 

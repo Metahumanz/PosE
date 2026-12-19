@@ -1,5 +1,23 @@
-standard_012.jpg 与 forwardhead_010.jpg 来自开源项目 PoseMon（https://github.com/linyiLYi/pose-monitor，Apache License 2.0，Copyright (c) Lin Yi），
-仅作为本项目的离线真实图片算法测试素材（已等比缩小至最长边 1024px，未修改画面内容）。
+PoseMon 素材许可与适用范围
+========================
 
-posture_demo.mp4 是由上述两张真实图片经 ffmpeg 合成的 4 秒测试视频（480x640，10 fps，前 2 秒 standard、后 2 秒 forwardhead），
-用于验证 VideoPoseProcessor 的逐帧读取与姿态分析管线，非真人录制视频。
+适用素材：
+- standard_012.jpg（来源文件）
+- forwardhead_010.jpg（来源文件）
+- posture_demo.mp4（由上述两张真实图片经 ffmpeg 合成的 4 秒测试视频）
+
+来源与版权：
+- 开源项目 PoseMon（https://github.com/linyiLYi/pose-monitor）
+- 许可：Apache License, Version 2.0
+- Copyright (c) Lin Yi（PoseMon 原作者；详见上游仓库 LICENSE）
+
+许可证全文：
+- Apache License 2.0 完整文本见同目录 `PoseMon-LICENSE-Apache-2.0.txt`。
+- 本项目《Posture》自身不因使用该素材而改变自身许可证选择；本文件仅说明上述素材的许可与归属。
+
+素材处理与用途：
+- standard_012.jpg 与 forwardhead_010.jpg 已等比缩小至最长边 1024px，未修改画面内容；
+  仅作为本项目的离线真实图片算法测试素材。
+- posture_demo.mp4 为上述两张图片经 ffmpeg 合成的 4 秒测试视频（480x640，10 fps，前 2 秒 standard、后 2 秒 forwardhead），
+  用于验证 VideoPoseProcessor 的逐帧读取与姿态分析管线，非真人录制视频。
+- 再分发上述素材或其衍生测试视频时，请随附本 NOTICE 与 `PoseMon-LICENSE-Apache-2.0.txt` 完整许可证。

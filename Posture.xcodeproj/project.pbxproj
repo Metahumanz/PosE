@@ -33,6 +33,7 @@
 		53E0AE475C13D58900929D80 /* CREDITS.txt in Resources */ = {isa = PBXBuildFile; fileRef = C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */; };
 		55EECD3D350566605D231748 /* SiriIntentServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A88873E1EA58B681895C2E /* SiriIntentServices.swift */; };
 		5783FCE828258B3A1A87C868 /* CalibrationCollectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */; };
+		59D5729ABD1B378DE1A755FB /* PoseMon-LICENSE-Apache-2.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10893A7A15C729B28F07424F /* PoseMon-LICENSE-Apache-2.0.txt */; };
 		61A24B2DADA1216A11898C1C /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C555C051AC7696CCAF25DE5 /* AppRouter.swift */; };
 		636416BB098C3EC39E9FBBE1 /* office_desk.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 2FF7BAC27112498D836396A2 /* office_desk.mp4 */; };
 		655882ABF139D95A8E2394DD /* InsightsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931D6343E2F56DDB71DC01E /* InsightsModels.swift */; };
@@ -70,7 +71,9 @@
 		CC33A6904388342EB1A18749 /* AIAnalysisViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4FD89C1442100EA6795C87 /* AIAnalysisViewModel.swift */; };
 		CDB9C8FCAAD7E8314F04D134 /* PoseDetectionPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3836BE02B6BA8C8C068B75BD /* PoseDetectionPipelineTests.swift */; };
 		CFB479E3CC7CA19E81A16A63 /* PostureApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB908204BD37B3D823D0843 /* PostureApp.swift */; };
+		D3E7F64D9BBE94FB91241F4E /* FinalReviewRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F533133BA1BF3022CCCEFC /* FinalReviewRegressionTests.swift */; };
 		D56CB1580065F42A9AF92E38 /* PoseDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC5C4AAF30E30A26EC4002A /* PoseDetection.swift */; };
+		D92B9C8344E3762A414F2283 /* PoseMon-LICENSE-Apache-2.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = 66D9227D3CA48E2A4323006F /* PoseMon-LICENSE-Apache-2.0.txt */; };
 		DA2A2CF2182E2D3455D51156 /* PostureStateMachineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D9196C08974AED799823B9 /* PostureStateMachineTests.swift */; };
 		E068937A93994F551669054C /* CameraPoseFrameSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A80C849FAD4B2A178A7DEB /* CameraPoseFrameSource.swift */; };
 		E2BF923375A08F2C4DD08D31 /* PoseFrameSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1509D5DC14643BB209F3F735 /* PoseFrameSource.swift */; };
@@ -109,6 +112,7 @@
 		0C47D6E27362B0743166CA24 /* PostureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureStore.swift; sourceTree = "<group>"; };
 		0C555C051AC7696CCAF25DE5 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		0EF72B9515D3810F225E6380 /* PostureMonitorScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureMonitorScreen.swift; sourceTree = "<group>"; };
+		10893A7A15C729B28F07424F /* PoseMon-LICENSE-Apache-2.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PoseMon-LICENSE-Apache-2.0.txt"; sourceTree = "<group>"; };
 		110A4306904D4EE6F4944DEF /* EnvironmentMeasureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureScreen.swift; sourceTree = "<group>"; };
 		1509D5DC14643BB209F3F735 /* PoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseFrameSource.swift; sourceTree = "<group>"; };
 		155BBBC959E1251211DBB418 /* bench_phone.pose.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = bench_phone.pose.json; sourceTree = "<group>"; };
@@ -140,6 +144,7 @@
 		616E0BB3472EA49F9097F28C /* PostureTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PostureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		620E88DA1CBB3A5B8A617C25 /* SimulatedSpaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedSpaceView.swift; sourceTree = "<group>"; };
 		62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntentServiceTests.swift; sourceTree = "<group>"; };
+		66D9227D3CA48E2A4323006F /* PoseMon-LICENSE-Apache-2.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PoseMon-LICENSE-Apache-2.0.txt"; sourceTree = "<group>"; };
 		676BFAE217447D3F5C14EBE5 /* PostureModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureModels.swift; sourceTree = "<group>"; };
 		69FE11A1FD3BD44E3034F85E /* PostureClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureClassifierTests.swift; sourceTree = "<group>"; };
 		6ECC1E97D73D117606FEF03F /* Posture.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Posture.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -169,6 +174,7 @@
 		DDE3D1BE858A83565A99D225 /* AIAnalysisScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisScreen.swift; sourceTree = "<group>"; };
 		DE42A8EC03A79581D78463E8 /* AIAnalysisViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisViewModelTests.swift; sourceTree = "<group>"; };
 		E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = slouch_recline.pose.json; sourceTree = "<group>"; };
+		E1F533133BA1BF3022CCCEFC /* FinalReviewRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinalReviewRegressionTests.swift; sourceTree = "<group>"; };
 		E5C6AF71BDC2B37638BEFD6C /* MeasurementFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementFlowUITests.swift; sourceTree = "<group>"; };
 		E6ED5E48924AA0E039CA4AB8 /* NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = NOTICE.txt; sourceTree = "<group>"; };
 		E79A2CFC63BCCE07A141DD64 /* EnvironmentMeasureViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureViewModel.swift; sourceTree = "<group>"; };
@@ -202,6 +208,7 @@
 				7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */,
 				260E60A2A7E18B0D88708332 /* DemoPoseFactoryTests.swift */,
 				5F9BD648FBBC1B0845D3F5F7 /* EnvironmentMeasureFlowTests.swift */,
+				E1F533133BA1BF3022CCCEFC /* FinalReviewRegressionTests.swift */,
 				A75862A0E5FDE6C564B135D2 /* InsightsStatisticsTests.swift */,
 				E7A1258448496445B52D26C8 /* MeasurementDomainTests.swift */,
 				ED681F4DFD02BEFB726657EC /* MonitoringSessionRecorderTests.swift */,
@@ -229,6 +236,7 @@
 			children = (
 				9EC52EAA6318A2E37CCDDB2B /* forwardhead_010.jpg */,
 				E6ED5E48924AA0E039CA4AB8 /* NOTICE.txt */,
+				10893A7A15C729B28F07424F /* PoseMon-LICENSE-Apache-2.0.txt */,
 				18B8E15FDFCA45AEEFA43146 /* posture_demo.mp4 */,
 				80E47D908997867ADDE94F7D /* standard_012.jpg */,
 			);
@@ -272,6 +280,7 @@
 				C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */,
 				2FF7BAC27112498D836396A2 /* office_desk.mp4 */,
 				4050ABF6921CD14AE310E75E /* office_desk.pose.json */,
+				66D9227D3CA48E2A4323006F /* PoseMon-LICENSE-Apache-2.0.txt */,
 				4D94BF9E0B0BD0687291A0F0 /* slouch_recline.mp4 */,
 				E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */,
 			);
@@ -513,6 +522,7 @@
 			files = (
 				A32A7B622076285604A6659D /* Assets.xcassets in Resources */,
 				53E0AE475C13D58900929D80 /* CREDITS.txt in Resources */,
+				D92B9C8344E3762A414F2283 /* PoseMon-LICENSE-Apache-2.0.txt in Resources */,
 				79A56E1BF4863D8614C420D0 /* bench_phone.mp4 in Resources */,
 				680E05C3AB9A6FC4B9E69315 /* bench_phone.pose.json in Resources */,
 				636416BB098C3EC39E9FBBE1 /* office_desk.mp4 in Resources */,
@@ -527,6 +537,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CBCE90B7E7FDE0496F7BB803 /* NOTICE.txt in Resources */,
+				59D5729ABD1B378DE1A755FB /* PoseMon-LICENSE-Apache-2.0.txt in Resources */,
 				1BF0B742D4FF292A5D0B4E9D /* forwardhead_010.jpg in Resources */,
 				8F0D3120296CE1A270BC8A50 /* posture_demo.mp4 in Resources */,
 				B563FD457A8256DDDD41C370 /* standard_012.jpg in Resources */,
@@ -608,6 +619,7 @@
 				5783FCE828258B3A1A87C868 /* CalibrationCollectorTests.swift in Sources */,
 				F445E9C7B0DBCBB5F9D85604 /* DemoPoseFactoryTests.swift in Sources */,
 				4760428701A9FF846F467572 /* EnvironmentMeasureFlowTests.swift in Sources */,
+				D3E7F64D9BBE94FB91241F4E /* FinalReviewRegressionTests.swift in Sources */,
 				703066AC18500EBD81E9AC8D /* InsightsStatisticsTests.swift in Sources */,
 				BC0B645DC6B882F85298510E /* MeasurementDomainTests.swift in Sources */,
 				F76E74376E8BF9F6523ABB6C /* MonitoringSessionRecorderTests.swift in Sources */,

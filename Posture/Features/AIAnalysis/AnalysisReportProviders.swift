@@ -102,12 +102,10 @@ struct LocalFoundationModelProvider: AnalysisReportProviding {
         }
         let generated = response.content
         let content = AnalysisReportContent(
-            summary: generated.summary.trimmingCharacters(in: .whitespacesAndNewlines),
-            habitAnalysis: generated.habitAnalysis.trimmingCharacters(in: .whitespacesAndNewlines),
+            summary: generated.summary,
+            habitAnalysis: generated.habitAnalysis,
             suggestions: generated.suggestions
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-        )
+        ).normalized
         guard content.isValid else { throw AnalysisProviderError.emptyReport }
         return content
     }
@@ -199,13 +197,7 @@ struct OpenAICompatibleProvider: AnalysisReportProviding {
         } catch {
             throw AnalysisProviderError.invalidResponse("模型返回内容不是报告 JSON：\(error.localizedDescription)")
         }
-        let normalized = AnalysisReportContent(
-            summary: content.summary.trimmingCharacters(in: .whitespacesAndNewlines),
-            habitAnalysis: content.habitAnalysis.trimmingCharacters(in: .whitespacesAndNewlines),
-            suggestions: content.suggestions
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-        )
+        let normalized = content.normalized
         guard normalized.isValid else { throw AnalysisProviderError.emptyReport }
         return normalized
     }

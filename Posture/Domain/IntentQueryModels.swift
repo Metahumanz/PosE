@@ -58,6 +58,50 @@ enum SiriSummaryFormatter {
         }
     }
 
+    /// 最近一次测量快照的来源说明；旧快照缺少来源时如实标注未知，不默认推定为真实 AR 测量。
+    static func measurementSnapshotSourceDescription(_ source: MeasureSourceKind?) -> String {
+        guard let source else {
+            return "来源未知（旧记录未标记来源，不推定真实）"
+        }
+        switch source {
+        case .ar:
+            return "真实记录（AR 测量）"
+        case .simulated:
+            return "模拟记录（照片模拟空间，非真实 AR 测量）"
+        }
+    }
+
+    /// 最近一次姿态与测距快照的确定性文案，包含来源标记；旧快照来源未知时明确标注。
+    static func latestStatusDialog(
+        snapshot: PostureSnapshot?,
+        measurementMeters: Double?,
+        measurementSource: MeasureSourceKind?,
+        intervalMinutes: Int,
+        calendar: Calendar = .current
+    ) -> String {
+        var parts: [String] = []
+        if let snapshot {
+            let dateText = dateTimeText(snapshot.date, calendar: calendar)
+            var line = "最近一次监测（\(dateText)，\(snapshot.sourceDescription)）为\(snapshot.state.displayName)"
+            if let angle = snapshot.trunkAngleDegrees {
+                line += String(format: "，躯干倾斜约 %.0f 度", angle)
+            }
+            line += "，检测到 \(snapshot.jointCount) 个关键点。"
+            parts.append(line)
+        } else {
+            parts.append("还没有坐姿监测记录。")
+        }
+        if let measurementMeters {
+            parts.append(String(
+                format: "最近一次测距为 %.1f 厘米（%@）。",
+                measurementMeters * 100,
+                measurementSnapshotSourceDescription(measurementSource)
+            ))
+        }
+        parts.append("坐姿提醒间隔为 \(intervalMinutes) 分钟。")
+        return parts.joined(separator: "")
+    }
+
     static func postureStatsDialog(
         stats: PosturePeriodStats,
         periodTitle: String,
@@ -67,9 +111,9 @@ enum SiriSummaryFormatter {
         guard stats.hasData else {
             return "\(prefix)：\(periodTitle)暂无监测记录。"
         }
-        var text = "\(prefix)\(periodTitle)姿态统计：有效监测 \(InsightsFormatting.duration(stats.effectiveSeconds))，参考姿态占比 \(InsightsFormatting.percent(stats.standardRatio))，异常时长 \(InsightsFormatting.duration(stats.abnormalSeconds))，提醒 \(stats.reminderCount) 次。"
+        var text = "\(prefix)\(periodTitle)姿态统计：有效监测 \(InsightsFormatting.duration(stats.effectiveSeconds))，参考姿态占比 \(InsightsFormatting.percent(stats.standardRatio))，异常时长 \(InsightsFormatting.duration(stats.abnormalSeconds))，确认异常 \(stats.reminderCount) 次。"
         if stats.hasComparison {
-            text += "\(comparisonLabel)参考占比 \(InsightsFormatting.signedPercentPoints(stats.standardRatioDeltaPoints))，异常时长 \(InsightsFormatting.signedDuration(stats.abnormalSecondsDelta))，提醒次数 \(InsightsFormatting.signedCount(stats.reminderCountDelta))。"
+            text += "\(comparisonLabel)参考占比 \(InsightsFormatting.signedPercentPoints(stats.standardRatioDeltaPoints))，异常时长 \(InsightsFormatting.signedDuration(stats.abnormalSecondsDelta))，确认异常次数 \(InsightsFormatting.signedCount(stats.reminderCountDelta))。"
         } else {
             text += "上一周期暂无记录，暂无趋势对比。"
         }
@@ -120,7 +164,7 @@ enum SiriSummaryFormatter {
         let prefix = postureOriginPrefix(stats.origin)
         let posturePart: String
         if stats.hasData {
-            var line = "有效监测 \(InsightsFormatting.duration(stats.effectiveSeconds))，参考姿态占比 \(InsightsFormatting.percent(stats.standardRatio))，异常时长 \(InsightsFormatting.duration(stats.abnormalSeconds))，提醒 \(stats.reminderCount) 次"
+            var line = "有效监测 \(InsightsFormatting.duration(stats.effectiveSeconds))，参考姿态占比 \(InsightsFormatting.percent(stats.standardRatio))，异常时长 \(InsightsFormatting.duration(stats.abnormalSeconds))，确认异常 \(stats.reminderCount) 次"
             if stats.hasComparison {
                 line += "（\(comparisonLabel)参考占比 \(InsightsFormatting.signedPercentPoints(stats.standardRatioDeltaPoints))）"
             }

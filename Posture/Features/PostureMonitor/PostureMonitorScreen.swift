@@ -106,9 +106,9 @@ struct PostureMonitorScreen: View {
 
     private func stopMonitoring() {
         guard model.isRunning else { return }
-        model.stop()
+        let saved = model.stop()
         withAnimation(.snappy(duration: 0.25)) {
-            showSavedBanner = true
+            showSavedBanner = saved
         }
     }
 
@@ -166,6 +166,8 @@ struct PostureMonitorScreen: View {
             statusBar
             if showSavedBanner {
                 savedBanner
+            } else if let saveError = model.saveErrorMessage {
+                saveErrorBanner(saveError)
             }
             Spacer(minLength: 0)
             if let error = model.errorMessage {
@@ -329,6 +331,23 @@ struct PostureMonitorScreen: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
         .transition(.move(edge: .top).combined(with: .opacity))
         .accessibilityIdentifier("monitor-saved-banner")
+    }
+
+    private func saveErrorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+            Text(message)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityIdentifier("monitor-save-error")
     }
 
     private var bottomControls: some View {

@@ -5,18 +5,31 @@ import CoreVideo
 /// 摄像头输入源：AVCaptureSession 采集 → Vision 关键点 → PoseFrame 回调。
 @MainActor
 final class CameraPoseFrameSource: PoseFrameSource {
+    typealias Detector = @MainActor (CVPixelBuffer, TimeInterval) async throws -> PoseFrame
+
     let kind: PoseSourceKind = .camera
     var onFrame: ((PoseFrame) -> Void)?
+    /// 检测执行异常回调；正常无人结果通过空关键点帧走 onFrame，不触发此回调。
+    var onDetectionError: ((String) -> Void)?
 
     let session = AVCaptureSession()
     let isFrontCamera: Bool
 
-    private let detector = PoseDetectionService()
+    private let detector: Detector
     private var camera: CameraService?
     private var isProcessingFrame = false
     private var startTime: CFTimeInterval = 0
 
-    init() {
+    init(
+        detector: @escaping Detector = { buffer, timestamp in
+            try await PoseDetectionService().detectCameraFrame(
+                in: buffer,
+                timestamp: timestamp,
+                source: .camera
+            )
+        }
+    ) {
+        self.detector = detector
         isFrontCamera = AVCaptureDevice.default(
             .builtInWideAngleCamera, for: .video, position: .front
         ) != nil
@@ -52,17 +65,29 @@ final class CameraPoseFrameSource: PoseFrameSource {
         isProcessingFrame = true
 
         let timestamp = CACurrentMediaTime() - startTime
+        let aspect = CGFloat(CVPixelBufferGetWidth(pixelBuffer))
+            / CGFloat(max(CVPixelBufferGetHeight(pixelBuffer), 1))
         let box = PixelBufferBox(buffer: pixelBuffer)
-        let detector = detector
 
         Task { [weak self] in
-            let frame = try? await detector.detect(in: box.buffer, timestamp: timestamp, source: .camera)
+            await self?.processDetection(
+                pixelBuffer: box.buffer,
+                timestamp: timestamp,
+                imageAspect: aspect
+            )
             await MainActor.run {
                 self?.isProcessingFrame = false
-                if let frame {
-                    self?.onFrame?(frame)
-                }
             }
+        }
+    }
+
+    /// 区分正常无人结果（空关键点帧）与检测执行异常（错误回调，不发出伪无人帧）。
+    func processDetection(pixelBuffer: CVPixelBuffer, timestamp: TimeInterval, imageAspect: CGFloat) async {
+        do {
+            let frame = try await detector(pixelBuffer, timestamp)
+            onFrame?(frame)
+        } catch {
+            onDetectionError?("姿态识别执行失败：\(error.localizedDescription)")
         }
     }
 }

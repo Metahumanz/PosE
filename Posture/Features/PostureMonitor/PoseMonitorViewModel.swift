@@ -59,6 +59,7 @@ final class PoseMonitorViewModel {
     private(set) var isFrontCamera = true
     private(set) var imageAspect: CGFloat = 9.0 / 16.0
     var errorMessage: String?
+    private(set) var saveErrorMessage: String?
     private(set) var sessionRevision = 0
 
     @ObservationIgnored private let settings: AppSettings
@@ -88,6 +89,7 @@ final class PoseMonitorViewModel {
     func start(modelContext: ModelContext) async {
         guard !isRunning else { return }
         errorMessage = nil
+        saveErrorMessage = nil
 
         if input == .camera {
             if authorizationStatus == .notDetermined {
@@ -117,6 +119,11 @@ final class PoseMonitorViewModel {
         newSource.onFrame = { [weak self] frame in
             self?.handle(frame)
         }
+        if let cameraSource = newSource as? CameraPoseFrameSource {
+            cameraSource.onDetectionError = { [weak self] message in
+                self?.errorMessage = message
+            }
+        }
 
         stateMachine.reset()
         voiceGate.reset()
@@ -138,14 +145,15 @@ final class PoseMonitorViewModel {
         isRunning = true
     }
 
-    func stop() {
+    @discardableResult
+    func stop() -> Bool {
         let wasActive = isRunning || source != nil
         source?.stop()
         source?.onFrame = nil
         source = nil
         replayPlayer = nil
         cameraSession = nil
-        recorder?.finish()
+        let saveOutcome = recorder?.finish()
         recorder = nil
         speechPlayer.stop()
         stateMachine.reset()
@@ -159,9 +167,13 @@ final class PoseMonitorViewModel {
         metrics = .empty
         framesPerSecond = 0
         lastFrameTimestamp = nil
+        if let saveOutcome {
+            saveErrorMessage = saveOutcome.saved ? nil : "保存失败：\(saveOutcome.errorMessage ?? "未知错误")"
+        }
         if wasActive {
             sessionRevision += 1
         }
+        return saveOutcome?.saved ?? false
     }
 
     func setInput(_ newInput: MonitorInput, modelContext: ModelContext) async {
@@ -195,6 +207,13 @@ final class PoseMonitorViewModel {
             cancelCalibration()
             return
         }
+        // 开始校准会打断当前监测：已确认异常片段先正常收尾但不算恢复，同时暂停监测计时。
+        if let ended = stateMachine.endActiveEpisode(at: currentFrame?.timestamp ?? 0) {
+            handleEvent(ended)
+        }
+        stateMachine.reset()
+        recorder?.pauseMonitoring()
+        state = .detecting
         collector = CalibrationCollector()
         calibrationProgress = collector.progress
         isCalibrating = true
@@ -207,6 +226,7 @@ final class PoseMonitorViewModel {
         calibrationProgress = collector.progress
         stateMachine.reset()
         state = .detecting
+        recorder?.resumeMonitoring()
     }
 
     /// 校准上下文：不同回放场景（不同人物/机位）、合成骨架与摄像头互不复用校准结果。
@@ -252,6 +272,9 @@ final class PoseMonitorViewModel {
     func handle(_ frame: PoseFrame) {
         currentFrame = frame
         imageAspect = frame.imageAspect
+        if input == .camera, errorMessage?.hasPrefix("姿态识别执行失败：") == true {
+            errorMessage = nil
+        }
         updateFPS(at: frame.timestamp)
 
         let classifier = PostureClassifier(calibration: settings.calibration)
@@ -298,7 +321,8 @@ final class PoseMonitorViewModel {
                     state: step.state,
                     jointCount: frameMetrics.validJointCount,
                     trunkAngleDegrees: frameMetrics.trunkLeanDegrees,
-                    headForwardRatio: frameMetrics.headForwardRatio
+                    headForwardRatio: frameMetrics.headForwardRatio,
+                    source: frame.source
                 )
             )
         }
@@ -325,6 +349,10 @@ final class PoseMonitorViewModel {
                     PosturePhrases.recovery(for: info.postureClass, style: settings.reminderPhraseStyle)
                 )
             }
+        case .episodeEnded(let info):
+            // 仅收尾持久化片段并清除待播报恢复标记，不视为恢复，不播报恢复语音。
+            recorder?.episodeRecovered(info)
+            voiceGate.discardPendingRecovery()
         }
     }
 
@@ -333,6 +361,7 @@ final class PoseMonitorViewModel {
             isCalibrating = false
             collector.reset()
             calibrationProgress = collector.progress
+            recorder?.resumeMonitoring()
             state = .detecting
             errorMessage = "校准失败：未采集到足够有效帧，请保持头部与肩部（以及躯干评估时的髋部）入镜后重试。"
             return false
@@ -343,6 +372,7 @@ final class PoseMonitorViewModel {
         collector.reset()
         calibrationProgress = collector.progress
         stateMachine.reset()
+        recorder?.resumeMonitoring()
         state = .detecting
         metrics = .empty
         errorMessage = nil

@@ -6,6 +6,7 @@ import Vision
 /// Vision 适配层：把像素缓冲区或真实图片转换为与框架无关的 PoseFrame。
 /// 真机与外接 macOS 宿主使用 iOS 18+ / macOS 15+ 的 `DetectHumanBodyPoseRequest`。
 struct PoseDetectionService: Sendable {
+    /// 返回 nil 表示 Vision 正常执行但画面中未检测到人体；throws 表示检测执行异常。
     func detect(
         in pixelBuffer: CVPixelBuffer,
         orientation: CGImagePropertyOrientation = .up,
@@ -22,6 +23,25 @@ struct PoseDetectionService: Sendable {
             imageAspect: width / height,
             source: source
         )
+    }
+
+    /// 摄像头逐帧检测：正常无人时发出带实际时间戳的空关键点帧；检测执行异常则抛出错误。
+    func detectCameraFrame(
+        in pixelBuffer: CVPixelBuffer,
+        timestamp: TimeInterval,
+        source: PoseSourceKind = .camera
+    ) async throws -> PoseFrame {
+        let width = CGFloat(CVPixelBufferGetWidth(pixelBuffer))
+        let height = CGFloat(max(CVPixelBufferGetHeight(pixelBuffer), 1))
+        if let frame = try await detect(
+            in: pixelBuffer,
+            orientation: .up,
+            timestamp: timestamp,
+            source: source
+        ) {
+            return frame
+        }
+        return PoseFrame(timestamp: timestamp, joints: [], imageAspect: width / height, source: source)
     }
 
     func detect(

@@ -7,6 +7,7 @@ final class AIAnalysisViewModel {
     var origin: RecordOrigin = .real {
         didSet {
             guard origin != oldValue else { return }
+            invalidateActiveGeneration()
             recompute()
             clearReport()
         }
@@ -15,6 +16,7 @@ final class AIAnalysisViewModel {
     var period: AnalysisPeriod = .today {
         didSet {
             guard period != oldValue else { return }
+            invalidateActiveGeneration()
             recompute()
             clearReport()
         }
@@ -33,6 +35,8 @@ final class AIAnalysisViewModel {
 
     @ObservationIgnored private var postureInputs: [SessionStatInput] = []
     @ObservationIgnored private var measurementInputs: [MeasurementStatInput] = []
+    /// 每次生成请求的版本号；来源/周期/模型/记录变化时递增，使旧异步请求失效。
+    @ObservationIgnored private var activeGenerationID = 0
     @ObservationIgnored private let nowProvider: @Sendable () -> Date
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let providerFactory: @MainActor (AppSettings) -> AnalysisReportProviding
@@ -73,9 +77,16 @@ final class AIAnalysisViewModel {
     func reload(postureInputs: [SessionStatInput], measurementInputs: [MeasurementStatInput]) {
         refreshLocalAvailability()
         guard postureInputs != self.postureInputs || measurementInputs != self.measurementInputs else { return }
+        invalidateActiveGeneration()
         self.postureInputs = postureInputs
         self.measurementInputs = measurementInputs
         recompute()
+        clearReport()
+    }
+
+    /// 模型来源或云端模型配置变化时使旧请求失效并清空旧报告。
+    func modelSourceDidChange() {
+        invalidateActiveGeneration()
         clearReport()
     }
 
@@ -98,7 +109,7 @@ final class AIAnalysisViewModel {
         return nil
     }
 
-    /// 手动生成 / 重新生成分析报告。
+    /// 手动生成 / 重新生成分析报告。请求绑定生成开始时的不可变上下文、来源、周期与版本号。
     func generate(settings: AppSettings = .shared, providerOverride: AnalysisReportProviding? = nil) async {
         guard !isGenerating else { return }
         if providerOverride == nil, let blocker = generateBlocker(settings: settings) {
@@ -110,30 +121,56 @@ final class AIAnalysisViewModel {
             return
         }
         let provider = providerOverride ?? providerFactory(settings)
-        await performGenerate(with: provider)
-    }
-
-    private func performGenerate(with provider: AnalysisReportProviding) async {
-        isGenerating = true
-        errorMessage = nil
-        defer { isGenerating = false }
-
+        activeGenerationID &+= 1
+        let generationID = activeGenerationID
+        let requestOrigin = origin
+        let requestPeriod = period
         let context = AnalysisReportContextBuilder.build(
             posture: postureStats,
             environment: environmentSummary,
             now: nowProvider(),
             calendar: calendar
         )
+        await performGenerate(
+            with: provider,
+            generationID: generationID,
+            context: context,
+            origin: requestOrigin,
+            period: requestPeriod
+        )
+    }
+
+    private func performGenerate(
+        with provider: AnalysisReportProviding,
+        generationID: Int,
+        context: AnalysisReportContext,
+        origin requestOrigin: RecordOrigin,
+        period requestPeriod: AnalysisPeriod
+    ) async {
+        isGenerating = true
+        errorMessage = nil
+
         do {
             let content = try await provider.generateReport(context: context)
+            // 过期请求不得覆盖当前报告、错误提示或生成状态。
+            guard generationID == activeGenerationID else { return }
             report = content
             reportProviderName = provider.providerName
-            reportOrigin = origin
-            reportPeriod = period
+            reportOrigin = requestOrigin
+            reportPeriod = requestPeriod
             reportGeneratedAt = nowProvider()
+            isGenerating = false
         } catch {
+            guard generationID == activeGenerationID else { return }
             errorMessage = "生成失败：\(error.localizedDescription)"
+            isGenerating = false
         }
+    }
+
+    /// 使当前异步生成请求失效并重置生成状态，旧请求完成时将被忽略。
+    private func invalidateActiveGeneration() {
+        activeGenerationID &+= 1
+        isGenerating = false
     }
 
     private func recompute() {

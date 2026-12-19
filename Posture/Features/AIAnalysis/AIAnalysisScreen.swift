@@ -34,6 +34,10 @@ struct AIAnalysisScreen: View {
         .task { reloadFromQuery() }
         .onChange(of: sessions.count) { _, _ in reloadFromQuery() }
         .onChange(of: measurements.count) { _, _ in reloadFromQuery() }
+        .onChange(of: settings.analysisModelSource) { _, _ in model.modelSourceDidChange() }
+        .onChange(of: settings.cloudBaseURL) { _, _ in model.modelSourceDidChange() }
+        .onChange(of: settings.cloudModel) { _, _ in model.modelSourceDidChange() }
+        .onChange(of: settings.cloudAPIKey) { _, _ in model.modelSourceDidChange() }
     }
 
     private func reloadFromQuery() {
@@ -118,7 +122,7 @@ struct AIAnalysisScreen: View {
             statTile(title: "有效监测时长", value: InsightsFormatting.duration(stats.effectiveSeconds), identifier: "stat-effective")
             statTile(title: "参考姿态占比", value: InsightsFormatting.percent(stats.standardRatio), identifier: "stat-ratio")
             statTile(title: "异常时长", value: InsightsFormatting.duration(stats.abnormalSeconds), identifier: "stat-abnormal")
-            statTile(title: "提醒次数", value: "\(stats.reminderCount) 次", identifier: "stat-reminders")
+            statTile(title: "确认异常次数", value: "\(stats.reminderCount) 次", identifier: "stat-reminders")
         }
     }
 
@@ -165,7 +169,7 @@ struct AIAnalysisScreen: View {
                         neutral: true
                     )
                     trendRow(
-                        title: "提醒次数",
+                        title: "确认异常次数",
                         deltaText: InsightsFormatting.signedCount(stats.reminderCountDelta),
                         delta: Double(stats.reminderCountDelta),
                         higherIsBetter: false

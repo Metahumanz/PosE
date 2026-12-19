@@ -53,6 +53,7 @@ final class AppSettings {
     private(set) var calibration: PostureCalibration
     private(set) var latestSnapshot: PostureSnapshot?
     private(set) var latestMeasurementMeters: Double?
+    private(set) var latestMeasurementSourceRawValue: String?
 
     private init() {
         reminderIntervalMinutes = SharedDefaults.reminderIntervalMinutes
@@ -65,6 +66,7 @@ final class AppSettings {
         calibration = SharedDefaults.calibration ?? .uncalibrated
         latestSnapshot = SharedDefaults.latestSnapshot
         latestMeasurementMeters = SharedDefaults.latestMeasurementMeters
+        latestMeasurementSourceRawValue = SharedDefaults.latestMeasurementSourceRawValue
     }
 
     var cloudConfig: CloudModelConfig {
@@ -76,9 +78,21 @@ final class AppSettings {
         SharedDefaults.latestSnapshot = snapshot
     }
 
-    func recordMeasurement(_ meters: Double) {
+    /// 用于隔离测试恢复快照，避免测试改写的快照污染既有本机状态。
+    func restoreLatestSnapshot(_ snapshot: PostureSnapshot?) {
+        latestSnapshot = snapshot
+        SharedDefaults.latestSnapshot = snapshot
+    }
+
+    func recordMeasurement(_ meters: Double, source: MeasureSourceKind? = nil) {
         latestMeasurementMeters = meters
+        latestMeasurementSourceRawValue = source?.rawValue
         SharedDefaults.latestMeasurementMeters = meters
+        SharedDefaults.latestMeasurementSourceRawValue = source?.rawValue
+    }
+
+    var latestMeasurementSource: MeasureSourceKind? {
+        latestMeasurementSourceRawValue.flatMap(MeasureSourceKind.init(rawValue:))
     }
 
     func setCalibration(_ newValue: PostureCalibration) {

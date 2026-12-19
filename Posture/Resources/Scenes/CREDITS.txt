@@ -26,5 +26,10 @@ Posture Phase 5B 内置场景素材来源与许可
 
 5. office_photo.jpg（asset: OfficeScenePhoto）
    - 来源：开源项目 PoseMon（https://github.com/linyiLYi/pose-monitor）中的标准坐姿真实照片 standard_012.jpg
-   - 许可：Apache License 2.0，Copyright (c) Lin Yi
+   - 许可：Apache License, Version 2.0，Copyright (c) Lin Yi（PoseMon 原作者；详见上游仓库 LICENSE）
+   - 许可证全文：同目录 `PoseMon-LICENSE-Apache-2.0.txt`（Apache License 2.0 完整文本）；
+     测试素材目录 `PostureTests/Fixtures/PoseMon-LICENSE-Apache-2.0.txt` 同时随附同一许可证全文与 NOTICE.txt 适用范围说明。
+   - 适用素材范围：office_photo.jpg，以及测试素材 standard_012.jpg、forwardhead_010.jpg、由其合成的 posture_demo.mp4；
+     本项目自身不因使用该素材而改变自身许可证选择。
    - 用途：作为“照片模拟空间”的真实办公环境照片背景；画面上的测点为模拟三维测点，非真实 AR 测量。
+   - 再分发该照片或测试素材时，请随附本 CREDITS 与完整 Apache License 2.0 文本。

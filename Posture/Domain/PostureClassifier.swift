@@ -158,7 +158,7 @@ struct PostureClassifier: Sendable {
             }
             // 完整人体可见时保持原有归一化：以肩-髋躯干长度衡量头部前移。
             let torsoLength = (dx * dx + dy * dy).squareRoot()
-            if torsoLength > 0.02, let head {
+            if torsoLength > 0.02, let head, isValidHeadGeometry(head: head, shoulders: shoulders) {
                 let headOffset = abs(Double(head.x) - Double(shoulders.x)) * aspect
                 headForwardRatio = headOffset / torsoLength
             }
@@ -171,7 +171,7 @@ struct PostureClassifier: Sendable {
             let shoulderDy = Double(rightShoulder.y) - Double(leftShoulder.y)
             let shoulderWidth = (shoulderDx * shoulderDx + shoulderDy * shoulderDy).squareRoot()
             let fallbackTorsoLength = shoulderWidth * thresholds.fallbackTorsoToShoulderWidthRatio
-            if fallbackTorsoLength > 0.02, Double(head.y) > Double(shoulders.y) {
+            if fallbackTorsoLength > 0.02, isValidHeadGeometry(head: head, shoulders: shoulders) {
                 let headOffset = abs(Double(head.x) - Double(shoulders.x)) * aspect
                 headForwardRatio = headOffset / fallbackTorsoLength
             }
@@ -225,6 +225,12 @@ struct PostureClassifier: Sendable {
     private func midpoint(_ a: CGPoint?, _ b: CGPoint?) -> CGPoint? {
         guard let a, let b else { return nil }
         return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+    }
+
+    /// 完整人体与局部人体分支共用的头点几何有效性检查：头点必须可靠且位于肩部中点上方。
+    private func isValidHeadGeometry(head: CGPoint?, shoulders: CGPoint) -> Bool {
+        guard let head else { return false }
+        return Double(head.y) > Double(shoulders.y)
     }
 
     private func headPoint(_ byName: [PoseJointName: DetectedJoint]) -> CGPoint? {

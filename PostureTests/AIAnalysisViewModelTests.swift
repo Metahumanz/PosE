@@ -144,7 +144,151 @@ struct AIAnalysisViewModelTests {
         #expect(!vm.isGenerating)
     }
 
+    @Test("生成过程中切换真实/模拟来源，过期报告不进入新上下文")
+    func staleReportDiscardedOnOriginSwitch() async {
+        let vm = makeViewModel()
+        let now = Self.utcDate(2026, 12, 19)
+        vm.reload(
+            postureInputs: [
+                SessionStatInput(
+                    startedAt: now, origin: .real, standardSeconds: 120,
+                    suspectSeconds: 0, confirmedSeconds: 60, noPersonSeconds: 0, reminderCount: 1
+                ),
+                SessionStatInput(
+                    startedAt: Self.utcDate(2026, 12, 15), origin: .simulated, standardSeconds: 300,
+                    suspectSeconds: 0, confirmedSeconds: 0, noPersonSeconds: 0, reminderCount: 0
+                )
+            ],
+            measurementInputs: []
+        )
+        let delayed = DelayedProvider(providerName: "延迟模型")
+        let task = Task { await vm.generate(settings: AppSettings.shared, providerOverride: delayed) }
+        await delayed.waitUntilStarted()
+        #expect(vm.isGenerating)
+
+        vm.origin = .simulated
+        #expect(!vm.isGenerating)
+        #expect(vm.report == nil)
+
+        delayed.complete(.success(Self.reportContent("模拟报告误入真实")))
+        await task.value
+        #expect(vm.report == nil)
+        #expect(vm.reportOrigin == nil)
+        #expect(vm.reportPeriod == nil)
+        #expect(vm.errorMessage == nil)
+        #expect(!vm.isGenerating)
+    }
+
+    @Test("生成过程中切换统计周期，过期报告被丢弃")
+    func staleReportDiscardedOnPeriodSwitch() async {
+        let vm = makeViewModel()
+        let now = Self.utcDate(2026, 12, 19)
+        vm.reload(
+            postureInputs: [
+                SessionStatInput(
+                    startedAt: now, origin: .real, standardSeconds: 120,
+                    suspectSeconds: 0, confirmedSeconds: 60, noPersonSeconds: 0, reminderCount: 1
+                )
+            ],
+            measurementInputs: []
+        )
+        let delayed = DelayedProvider(providerName: "延迟模型")
+        let task = Task { await vm.generate(settings: AppSettings.shared, providerOverride: delayed) }
+        await delayed.waitUntilStarted()
+        vm.period = .last7Days
+        delayed.complete(.success(Self.reportContent("今日报告误入近七日")))
+        await task.value
+        #expect(vm.report == nil)
+        #expect(vm.reportOrigin == nil)
+        #expect(vm.reportPeriod == nil)
+        #expect(vm.errorMessage == nil)
+        #expect(!vm.isGenerating)
+    }
+
+    @Test("生成过程中记录变化并重新生成，旧请求不能覆盖新请求状态或报告")
+    func staleRequestCannotOverrideNewGeneration() async {
+        let vm = makeViewModel()
+        let now = Self.utcDate(2026, 12, 19)
+        vm.reload(
+            postureInputs: [
+                SessionStatInput(
+                    startedAt: now, origin: .real, standardSeconds: 60,
+                    suspectSeconds: 0, confirmedSeconds: 0, noPersonSeconds: 0, reminderCount: 0
+                )
+            ],
+            measurementInputs: []
+        )
+        let oldProvider = DelayedProvider(providerName: "旧请求")
+        let oldTask = Task { await vm.generate(settings: AppSettings.shared, providerOverride: oldProvider) }
+        await oldProvider.waitUntilStarted()
+
+        vm.reload(
+            postureInputs: [
+                SessionStatInput(
+                    startedAt: now, origin: .real, standardSeconds: 180,
+                    suspectSeconds: 0, confirmedSeconds: 0, noPersonSeconds: 0, reminderCount: 0
+                )
+            ],
+            measurementInputs: []
+        )
+        #expect(vm.report == nil)
+        #expect(!vm.isGenerating)
+
+        let newProvider = DelayedProvider(providerName: "新请求")
+        let newTask = Task { await vm.generate(settings: AppSettings.shared, providerOverride: newProvider) }
+        await newProvider.waitUntilStarted()
+        #expect(vm.isGenerating)
+
+        oldProvider.complete(.success(Self.reportContent("旧上下文报告")))
+        await oldTask.value
+        #expect(vm.report == nil)
+        #expect(vm.isGenerating)
+        #expect(vm.errorMessage == nil)
+
+        newProvider.complete(.success(Self.reportContent("新上下文报告")))
+        await newTask.value
+        #expect(vm.report?.summary == "新上下文报告")
+        #expect(vm.reportProviderName == "新请求")
+        #expect(vm.reportOrigin == .real)
+        #expect(vm.reportPeriod == .today)
+        #expect(!vm.isGenerating)
+    }
+
+    @Test("生成过程中切换模型来源，过期错误与生成状态不覆盖当前界面")
+    func staleErrorDiscardedOnModelSourceChange() async {
+        let vm = makeViewModel()
+        let now = Self.utcDate(2026, 12, 19)
+        vm.reload(
+            postureInputs: [
+                SessionStatInput(
+                    startedAt: now, origin: .real, standardSeconds: 60,
+                    suspectSeconds: 0, confirmedSeconds: 0, noPersonSeconds: 0, reminderCount: 0
+                )
+            ],
+            measurementInputs: []
+        )
+        let oldProvider = DelayedProvider(providerName: "旧模型")
+        let task = Task { await vm.generate(settings: AppSettings.shared, providerOverride: oldProvider) }
+        await oldProvider.waitUntilStarted()
+        vm.modelSourceDidChange()
+        #expect(!vm.isGenerating)
+
+        oldProvider.complete(.failure(StubAnalysisError(message: "旧模型失败")))
+        await task.value
+        #expect(vm.report == nil)
+        #expect(vm.errorMessage == nil)
+        #expect(!vm.isGenerating)
+    }
+
     // MARK: - Helpers
+
+    private static func reportContent(_ summary: String) -> AnalysisReportContent {
+        AnalysisReportContent(
+            summary: summary,
+            habitAnalysis: "习惯分析",
+            suggestions: ["建议一", "建议二", "建议三"]
+        )
+    }
 
     private func makeViewModel() -> AIAnalysisViewModel {
         let now = Self.utcDate(2026, 12, 19)
@@ -184,4 +328,58 @@ private struct FakeProvider: AnalysisReportProviding {
 private struct StubAnalysisError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
+}
+
+/// 可控延迟返回的测试 Provider：显式等待请求开始后再切换上下文或恢复结果。
+private final class DelayedProvider: AnalysisReportProviding, @unchecked Sendable {
+    let providerName: String
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<AnalysisReportContent, Error>?
+    private var startWaiters: [CheckedContinuation<Void, Never>] = []
+    private var started = false
+
+    init(providerName: String) {
+        self.providerName = providerName
+    }
+
+    func generateReport(context: AnalysisReportContext) async throws -> AnalysisReportContent {
+        try await withCheckedThrowingContinuation { continuation in
+            lock.lock()
+            self.continuation = continuation
+            started = true
+            let waiters = startWaiters
+            startWaiters.removeAll()
+            lock.unlock()
+            for waiter in waiters {
+                waiter.resume()
+            }
+        }
+    }
+
+    func waitUntilStarted() async {
+        await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if started {
+                lock.unlock()
+                waiter.resume()
+            } else {
+                startWaiters.append(waiter)
+                lock.unlock()
+            }
+        }
+    }
+
+    func complete(_ result: Result<AnalysisReportContent, Error>) {
+        lock.lock()
+        let continuation = continuation
+        self.continuation = nil
+        lock.unlock()
+        guard let continuation else { return }
+        switch result {
+        case .success(let content):
+            continuation.resume(returning: content)
+        case .failure(let error):
+            continuation.resume(throwing: error)
+        }
+    }
 }

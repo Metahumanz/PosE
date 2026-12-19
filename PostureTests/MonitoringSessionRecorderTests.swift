@@ -3,6 +3,10 @@ import SwiftData
 import Testing
 @testable import Posture
 
+private struct SaveFailure: LocalizedError {
+    var errorDescription: String? { "磁盘写入失败" }
+}
+
 @Suite("MonitoringSessionRecorder")
 @MainActor
 struct MonitoringSessionRecorderTests {
@@ -147,6 +151,109 @@ struct MonitoringSessionRecorderTests {
         #expect(episode.postureClass == .trunkLean)
         #expect(episode.endedAt == finishDate)
         #expect(episode.peakAngleDegrees == 27.5)
+    }
+
+    @Test("校准期间暂停监测计时，恢复后重新建立时间基准")
+    func pauseMonitoringExcludesCalibrationTime() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 4_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .demo)
+        recorder.recordFrame(state: .normal, timestamp: 0)
+        recorder.recordFrame(state: .normal, timestamp: 1)
+        recorder.pauseMonitoring()
+        // 校准期间即使误调用 recordFrame 也不累计任何状态时长
+        recorder.recordFrame(state: .normal, timestamp: 10)
+        recorder.recordFrame(state: .confirmed(.trunkLean), timestamp: 11)
+        recorder.resumeMonitoring()
+        recorder.recordFrame(state: .normal, timestamp: 12)
+        recorder.recordFrame(state: .normal, timestamp: 13)
+        let outcome = recorder.finish(at: start.addingTimeInterval(20))
+
+        #expect(outcome.saved)
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        let session = try #require(sessions.first)
+        #expect(session.totalFrames == 4)
+        #expect(abs(session.standardSeconds - 2) < 0.0001)
+        #expect(session.confirmedFrames == 0)
+        #expect(abs(session.confirmedSeconds) < 0.0001)
+        #expect(abs(session.noPersonSeconds) < 0.0001)
+    }
+
+    @Test("校准打断已确认异常片段只收尾一次，不丢失不重复")
+    func calibrationInterruptClosesEpisodeOnce() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 5_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .demo)
+        recorder.episodeConfirmed(AbnormalEpisodeInfo(
+            postureClass: .forwardHead,
+            startedAt: 1,
+            confirmedAt: 7,
+            endedAt: nil,
+            peakHeadForwardRatio: 0.31
+        ))
+        recorder.pauseMonitoring()
+        recorder.episodeRecovered(AbnormalEpisodeInfo(
+            postureClass: .forwardHead,
+            startedAt: 1,
+            confirmedAt: 7,
+            endedAt: 9,
+            peakHeadForwardRatio: 0.31
+        ))
+        recorder.resumeMonitoring()
+        let finishDate = start.addingTimeInterval(30)
+        recorder.finish(at: finishDate)
+
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        let session = try #require(sessions.first)
+        #expect(session.confirmedEpisodeCount == 1)
+        #expect(session.episodes.count == 1)
+        let episode = try #require(session.episodes.first)
+        #expect(episode.endedAt == start.addingTimeInterval(9))
+        #expect(episode.endedAt != finishDate)
+    }
+
+    @Test("finish 返回真实保存成功结果")
+    func finishReportsSaveSuccess() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 6_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+        recorder.start(source: .camera)
+        recorder.recordFrame(state: .normal, timestamp: 0)
+        let outcome = recorder.finish(at: start.addingTimeInterval(3))
+
+        #expect(outcome.saved)
+        #expect(outcome.errorMessage == nil)
+        let verifyContext = ModelContext(container)
+        let sessions = try verifyContext.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        #expect(sessions.count == 1)
+    }
+
+    @Test("持久化失败时 finish 返回失败结果且不误报成功")
+    func finishReportsSaveFailure() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 7_000)
+        let recorder = MonitoringSessionRecorder(
+            context: context,
+            sessionStartDate: start,
+            saveHandler: { _ in throw SaveFailure() }
+        )
+        recorder.start(source: .demo)
+        recorder.recordFrame(state: .normal, timestamp: 0)
+        let outcome = recorder.finish(at: start.addingTimeInterval(3))
+
+        #expect(!outcome.saved)
+        #expect(outcome.errorMessage?.contains("磁盘写入失败") == true)
+        let verifyContext = ModelContext(container)
+        let sessions = try verifyContext.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        #expect(sessions.isEmpty)
     }
 
     private func makeContainer() throws -> ModelContainer {

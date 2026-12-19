@@ -83,7 +83,7 @@ struct SiriIntentServicesTests {
         #expect(todayDialog.contains("3.0 分钟"))
         #expect(todayDialog.contains("66.7%"))
         #expect(todayDialog.contains("1.0 分钟"))
-        #expect(todayDialog.contains("提醒 1 次"))
+        #expect(todayDialog.contains("确认异常 1 次"))
         #expect(todayDialog.contains("较昨日"))
         #expect(todayDialog.contains("+16.7 个百分点"))
         #expect(todayDialog.contains("-1 次"))
@@ -395,7 +395,7 @@ struct SiriIntentServicesTests {
         #expect(realSummary.contains("真实记录综合摘要（今日）"))
         #expect(realSummary.contains("姿态——有效监测 3.0 分钟"))
         #expect(realSummary.contains("参考姿态占比 66.7%"))
-        #expect(realSummary.contains("提醒 1 次"))
+        #expect(realSummary.contains("确认异常 1 次"))
         #expect(realSummary.contains("（较昨日参考占比 +16.7 个百分点）"))
         #expect(realSummary.contains("环境——地面基准点已记录"))
         #expect(realSummary.contains("桌面高度 76.0 厘米（较上次 +2.0 厘米）"))
@@ -523,6 +523,80 @@ struct SiriIntentServicesTests {
         #expect(stopCommand.action == .stop)
         router.consumeMonitorCommand(stopCommand.id)
         #expect(router.monitorCommand == nil)
+    }
+
+    @Test("最近姿态与测距快照附带来源标记，旧快照来源未知不推定为真实")
+    func latestStatusDialogMarksSources() {
+        let calendar = Self.makeCalendar()
+        let date = Self.utcDate(2026, 12, 19, 9, calendar: calendar)
+
+        let simulatedSnapshot = PostureSnapshot(
+            date: date,
+            state: .partialNormal(.headOnly),
+            jointCount: 5,
+            trunkAngleDegrees: nil,
+            headForwardRatio: 0.08,
+            source: .sceneReplay
+        )
+        let simulatedDialog = SiriSummaryFormatter.latestStatusDialog(
+            snapshot: simulatedSnapshot,
+            measurementMeters: 0.5,
+            measurementSource: .simulated,
+            intervalMinutes: 30,
+            calendar: calendar
+        )
+        #expect(simulatedDialog.contains("模拟记录（场景回放（演示视频）"))
+        #expect(simulatedDialog.contains("模拟记录（照片模拟空间"))
+        #expect(!simulatedDialog.contains("真实记录"))
+
+        let realSnapshot = PostureSnapshot(
+            date: date,
+            state: .normal,
+            jointCount: 12,
+            trunkAngleDegrees: 2,
+            headForwardRatio: 0.06,
+            source: .camera
+        )
+        let realDialog = SiriSummaryFormatter.latestStatusDialog(
+            snapshot: realSnapshot,
+            measurementMeters: 0.74,
+            measurementSource: .ar,
+            intervalMinutes: 30,
+            calendar: calendar
+        )
+        #expect(realDialog.contains("真实记录（摄像头监测）"))
+        #expect(realDialog.contains("真实记录（AR 测量）"))
+
+        // 旧快照缺少来源字段：解码为 nil，并如实标注来源未知，不默认推定为真实。
+        let baseSnapshot = PostureSnapshot(
+            date: date,
+            state: .normal,
+            jointCount: 10,
+            trunkAngleDegrees: 3,
+            headForwardRatio: 0.05,
+            source: .camera
+        )
+        let encodedData = try? JSONEncoder().encode(baseSnapshot)
+        if let encodedData,
+           let object = try? JSONSerialization.jsonObject(with: encodedData) as? [String: Any] {
+            var legacyObject = object
+            legacyObject.removeValue(forKey: "sourceRawValue")
+            let legacyData = try? JSONSerialization.data(withJSONObject: legacyObject)
+            let legacy = legacyData.flatMap { try? JSONDecoder().decode(PostureSnapshot.self, from: $0) }
+            #expect(legacy?.source == nil)
+            let legacyDialog = SiriSummaryFormatter.latestStatusDialog(
+                snapshot: legacy,
+                measurementMeters: 0.7,
+                measurementSource: nil,
+                intervalMinutes: 30,
+                calendar: calendar
+            )
+            #expect(legacyDialog.contains("来源未知（旧记录未标记来源，不推定真实）"))
+            #expect(!legacyDialog.contains("真实记录"))
+        } else {
+            Issue.record("旧快照 JSON 应可兼容解码")
+        }
+        #expect(SiriSummaryFormatter.measurementSnapshotSourceDescription(nil).contains("来源未知"))
     }
 
     @Test("Intent 默认参数符合默认真实记录与今日/近七日约定")
@@ -724,11 +798,20 @@ struct PoseMonitorViewModelReminderTests {
         #expect(speech.spoken.count == 3)
         #expect(speech.spoken[2] == PosturePhrases.reminder(for: .trunkLean, style: .concise))
 
+        // 片段因无人/指标丢失/类别切换/校准而收尾时不播报恢复语音
+        model.handleEvent(.confirmed(episode(.trunkLean)), now: t0.addingTimeInterval(4000))
+        #expect(speech.spoken.count == 4)
+        model.handleEvent(.episodeEnded(episode(.trunkLean)), now: t0.addingTimeInterval(4010))
+        #expect(speech.spoken.count == 4)
+        // 收尾已清除待播报恢复标记，随后即便收到恢复事件也不会补播
+        model.handleEvent(.recovered(episode(.trunkLean)), now: t0.addingTimeInterval(4020))
+        #expect(speech.spoken.count == 4)
+
         // 关闭语音提醒后不再播报
         settings.voiceReminderEnabled = false
-        model.handleEvent(.recovered(episode(.trunkLean)), now: t0.addingTimeInterval(1810))
-        model.handleEvent(.confirmed(episode(.forwardHead)), now: t0.addingTimeInterval(4000))
-        #expect(speech.spoken.count == 3)
+        model.handleEvent(.confirmed(episode(.forwardHead)), now: t0.addingTimeInterval(8000))
+        model.handleEvent(.recovered(episode(.forwardHead)), now: t0.addingTimeInterval(8010))
+        #expect(speech.spoken.count == 4)
     }
 }
 

@@ -27,10 +27,22 @@ struct AnalysisReportContent: Codable, Equatable, Sendable {
     var habitAnalysis: String
     var suggestions: [String]
 
+    /// 清理首尾空白并移除空建议；本地与云端报告共用同一结构校验入口。
+    var normalized: AnalysisReportContent {
+        AnalysisReportContent(
+            summary: summary.trimmingCharacters(in: .whitespacesAndNewlines),
+            habitAnalysis: habitAnalysis.trimmingCharacters(in: .whitespacesAndNewlines),
+            suggestions: suggestions
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        )
+    }
+
     var isValid: Bool {
-        !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !habitAnalysis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && suggestions.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let cleaned = normalized
+        return !cleaned.summary.isEmpty
+            && !cleaned.habitAnalysis.isEmpty
+            && (3...5).contains(cleaned.suggestions.count)
     }
 }
 
@@ -212,7 +224,7 @@ enum AnalysisReportPrompt {
         \(context.jsonString())
 
         请生成综合分析报告：
-        1. summary：总体总结（2-3 句，结合有效监测时长、参考姿态占比、异常时长、提醒次数与趋势）；
+        1. summary：总体总结（2-3 句，结合有效监测时长、参考姿态占比、异常时长、确认异常次数与趋势）；
         2. habitAnalysis：习惯分析（指出主要问题与变化趋势，并联系环境测量数值）；
         3. suggestions：3-5 条具体、可执行的调整建议（针对坐姿与工作环境测量数值）。
         """

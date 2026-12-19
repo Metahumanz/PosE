@@ -1,30 +1,54 @@
 import Foundation
 import SwiftData
 
+struct MonitoringSessionSaveOutcome: Equatable, Sendable {
+    let saved: Bool
+    let errorMessage: String?
+}
+
 /// 一次监测会话的 SwiftData 记录器：维护会话帧计数与已确认异常片段。
 @MainActor
 final class MonitoringSessionRecorder {
     private let context: ModelContext
+    private let saveHandler: (ModelContext) throws -> Void
     let sessionStartDate: Date
     private(set) var session: MonitoringSessionRecord?
+    private(set) var lastSaveError: String?
     private var activeEpisode: PostureEpisodeRecord?
     private var lastFrameTimestamp: TimeInterval?
+    private var isMonitoringPaused = false
 
-    init(context: ModelContext, sessionStartDate: Date = .now) {
+    init(
+        context: ModelContext,
+        sessionStartDate: Date = .now,
+        saveHandler: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
         self.context = context
         self.sessionStartDate = sessionStartDate
+        self.saveHandler = saveHandler
     }
 
     func start(source: PoseSourceKind) {
         let record = MonitoringSessionRecord(startedAt: sessionStartDate, source: source)
         context.insert(record)
         session = record
-        save()
+        _ = save()
+    }
+
+    /// 校准期间暂停监测计时：不累计任何状态时长，恢复后第一帧重新建立时间基准。
+    func pauseMonitoring() {
+        isMonitoringPaused = true
+        lastFrameTimestamp = nil
+    }
+
+    func resumeMonitoring() {
+        isMonitoringPaused = false
+        lastFrameTimestamp = nil
     }
 
     /// 按帧时间戳累积各状态的实际持续时间（秒），不依赖固定帧率。
     func recordFrame(state: PostureMonitorState, timestamp: TimeInterval) {
-        guard let session else { return }
+        guard let session, !isMonitoringPaused else { return }
         session.totalFrames += 1
         let delta: TimeInterval
         if let last = lastFrameTimestamp {
@@ -65,7 +89,7 @@ final class MonitoringSessionRecorder {
         context.insert(record)
         session.confirmedEpisodeCount += 1
         activeEpisode = record
-        save()
+        _ = save()
     }
 
     func episodeRecovered(_ info: AbnormalEpisodeInfo) {
@@ -80,20 +104,34 @@ final class MonitoringSessionRecorder {
             activeEpisode.peakHeadForwardRatio = peakRatio
         }
         self.activeEpisode = nil
-        save()
+        _ = save()
     }
 
-    func finish(at date: Date = .now) {
-        guard let session else { return }
+    @discardableResult
+    func finish(at date: Date = .now) -> MonitoringSessionSaveOutcome {
+        guard let session else {
+            return MonitoringSessionSaveOutcome(saved: false, errorMessage: "没有可保存的监测会话")
+        }
         session.endedAt = date
         if let activeEpisode {
             activeEpisode.endedAt = date
             self.activeEpisode = nil
         }
-        save()
+        if save() {
+            return MonitoringSessionSaveOutcome(saved: true, errorMessage: nil)
+        }
+        return MonitoringSessionSaveOutcome(saved: false, errorMessage: lastSaveError ?? "未知持久化错误")
     }
 
-    private func save() {
-        try? context.save()
+    @discardableResult
+    private func save() -> Bool {
+        do {
+            try saveHandler(context)
+            lastSaveError = nil
+            return true
+        } catch {
+            lastSaveError = error.localizedDescription
+            return false
+        }
     }
 }

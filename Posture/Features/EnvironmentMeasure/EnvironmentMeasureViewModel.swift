@@ -102,7 +102,7 @@ final class EnvironmentMeasureViewModel {
             savedMessage = "已保存测量记录"
             errorMessage = nil
             if let value = outcome.valueMeters {
-                settings.recordMeasurement(value)
+                settings.recordMeasurement(value, source: mode.sourceKind)
             }
         } catch {
             errorMessage = "保存失败：\(error.localizedDescription)"

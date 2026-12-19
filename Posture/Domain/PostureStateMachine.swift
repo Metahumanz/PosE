@@ -68,8 +68,10 @@ struct AbnormalEpisodeInfo: Equatable, Sendable {
 enum PostureEvent: Equatable, Sendable {
     /// 异常首次达到确认阈值（播报提醒 + 持久化）
     case confirmed(AbnormalEpisodeInfo)
-    /// 已确认异常结束（正向反馈 + 持久化收尾）
+    /// 已确认异常经连续正常达到恢复阈值真正恢复（正向反馈 + 持久化收尾）
     case recovered(AbnormalEpisodeInfo)
+    /// 已确认异常因无人、指标丢失、异常类别切换或开始校准而收尾（仅持久化收尾，不视为恢复，不播报恢复语音）
+    case episodeEnded(AbnormalEpisodeInfo)
 }
 
 struct StateMachineStep: Equatable, Sendable {
@@ -106,20 +108,27 @@ struct PostureStateMachine: Sendable {
         normalRunStart = nil
     }
 
+    /// 外部流程（如开始校准）打断当前异常：已确认片段正常收尾但不视为恢复；未确认片段直接清除。
+    mutating func endActiveEpisode(at time: TimeInterval) -> PostureEvent? {
+        let event = finishEpisode(endedAt: time).map { PostureEvent.episodeEnded($0) }
+        clearEpisode()
+        return event
+    }
+
     mutating func step(_ classification: PostureClassification, at time: TimeInterval) -> StateMachineStep {
         var events: [PostureEvent] = []
 
         switch classification {
         case .noPerson:
             if let ended = finishEpisode(endedAt: time) {
-                events.append(.recovered(ended))
+                events.append(.episodeEnded(ended))
             }
             clearEpisode()
             state = .noPerson
 
         case .insufficientData:
             if let ended = finishEpisode(endedAt: time) {
-                events.append(.recovered(ended))
+                events.append(.episodeEnded(ended))
             }
             clearEpisode()
             state = .detecting
@@ -130,7 +139,7 @@ struct PostureStateMachine: Sendable {
                 // 当前已确认异常所依赖的指标消失时，无法继续评估该异常，按原数据不足语义收尾。
                 if let activeClass, !metrics.evaluates(activeClass) {
                     if let ended = finishEpisode(endedAt: time) {
-                        events.append(.recovered(ended))
+                        events.append(.episodeEnded(ended))
                     }
                     clearEpisode()
                     state = target
@@ -218,10 +227,10 @@ struct PostureStateMachine: Sendable {
             return []
         }
 
-        // 首次异常或异常类别切换：如已有已确认片段先收尾
+        // 首次异常或异常类别切换：如已有已确认片段先收尾，类别切换不属于恢复。
         var events: [PostureEvent] = []
         if activeClass != nil, let ended = finishEpisode(endedAt: time) {
-            events.append(.recovered(ended))
+            events.append(.episodeEnded(ended))
         }
         activeClass = postureClass
         episodeStart = time

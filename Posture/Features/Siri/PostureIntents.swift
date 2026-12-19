@@ -38,7 +38,7 @@ struct StopMonitoringIntent: AppIntent {
 
 struct QueryPostureStatsIntent: AppIntent {
     static let title: LocalizedStringResource = "查询姿态统计摘要"
-    static let description = IntentDescription("查询今日、昨日或近七日的坐姿监测统计摘要：有效监测时长、参考姿态占比、异常时长、提醒次数与变化趋势。默认查询真实记录，可显式指定模拟记录；结果会明确标注数据来源。")
+    static let description = IntentDescription("查询今日、昨日或近七日的坐姿监测统计摘要：有效监测时长、参考姿态占比、异常时长、确认异常次数与变化趋势。默认查询真实记录，可显式指定模拟记录；结果会明确标注数据来源。")
     static var openAppWhenRun: Bool { false }
 
     @Parameter(title: "时间范围", description: "统计时间范围：今日、昨日或近七日，默认为今日。", default: .today)
@@ -60,39 +60,24 @@ struct QueryPostureStatsIntent: AppIntent {
     }
 }
 
-/// 兼容旧版短语：查询最近一次姿态状态、最近测距与提醒间隔设置。
+/// 兼容旧版短语：查询最近一次姿态状态、最近测距与提醒间隔设置；快照来源未知或模拟时如实标注。
 struct QueryPostureStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "查询最近坐姿状态"
-    static let description = IntentDescription("查询最近一次坐姿监测状态、最近测距结果与当前提醒间隔设置。")
+    static let description = IntentDescription("查询最近一次坐姿监测状态、最近测距结果与当前提醒间隔设置，并标注真实、模拟或来源未知；旧记录未标记来源时不推定为真实。")
     static var openAppWhenRun: Bool { false }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let snapshot = SharedDefaults.latestSnapshot
-        let interval = SharedDefaults.reminderIntervalMinutes
         let measurement = SharedDefaults.latestMeasurementMeters
-
-        var parts: [String] = []
-
-        if let snapshot {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "zh_CN")
-            formatter.dateFormat = "HH:mm:ss"
-            var line = "最近一次监测（\(formatter.string(from: snapshot.date))）为\(snapshot.state.displayName)"
-            if let angle = snapshot.trunkAngleDegrees {
-                line += String(format: "，躯干倾斜约 %.0f 度", angle)
-            }
-            line += "，检测到 \(snapshot.jointCount) 个关键点。"
-            parts.append(line)
-        } else {
-            parts.append("还没有坐姿监测记录。")
-        }
-
-        if let measurement {
-            parts.append(String(format: "最近一次测距为 %.1f 厘米。", measurement * 100))
-        }
-
-        parts.append("坐姿提醒间隔为 \(interval) 分钟。")
-        return .result(dialog: IntentDialog("\(parts.joined(separator: ""))"))
+        let measurementSource = SharedDefaults.latestMeasurementSourceRawValue
+            .flatMap(MeasureSourceKind.init(rawValue:))
+        let dialog = SiriSummaryFormatter.latestStatusDialog(
+            snapshot: snapshot,
+            measurementMeters: measurement,
+            measurementSource: measurementSource,
+            intervalMinutes: SharedDefaults.reminderIntervalMinutes
+        )
+        return .result(dialog: IntentDialog(stringLiteral: dialog))
     }
 }
 
@@ -205,7 +190,7 @@ struct OpenEnvironmentMeasureIntent: AppIntent {
 
 struct SummarizeWorkplaceIntent: AppIntent {
     static let title: LocalizedStringResource = "生成姿态与环境综合摘要"
-    static let description = IntentDescription("组合查询姿态统计摘要与环境测量最新结果，生成一份综合摘要：包含有效监测时长、参考姿态占比、异常时长、提醒次数、趋势，以及桌面高度、座椅高度、显示器相对桌面高度、坐姿距离等环境测量数值。默认查询真实记录与近七日，可显式指定时间范围与模拟记录；结果明确区分来源。")
+    static let description = IntentDescription("组合查询姿态统计摘要与环境测量最新结果，生成一份综合摘要：包含有效监测时长、参考姿态占比、异常时长、确认异常次数、趋势，以及桌面高度、座椅高度、显示器相对桌面高度、坐姿距离等环境测量数值。默认查询真实记录与近七日，可显式指定时间范围与模拟记录；结果明确区分来源。")
     static var openAppWhenRun: Bool { false }
 
     @Parameter(title: "时间范围", description: "姿态统计时间范围：今日、昨日或近七日，默认为近七日。", default: .last7Days)
