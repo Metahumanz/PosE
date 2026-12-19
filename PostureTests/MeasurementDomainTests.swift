@@ -87,6 +87,17 @@ struct MeasurementDomainTests {
         #expect(session.outcome == nil)
     }
 
+    @Test("照片模拟空间测点均带照片内有效锚点")
+    func photoAnchorsValid() {
+        #expect(SimulatedSpace.points.count == 5)
+        for point in SimulatedSpace.points {
+            #expect((0.0...1.0).contains(point.photoAnchor.x))
+            #expect((0.0...1.0).contains(point.photoAnchor.y))
+            #expect(SimulatedSpace.point(at: point.position)?.id == point.id)
+        }
+        #expect(SimulatedSpace.photoAspect > 0)
+    }
+
     @Test("格式化厘米值")
     func formatting() {
         #expect(MeasurementCalculator.formattedCentimeters(0.74) == "74.0 厘米")

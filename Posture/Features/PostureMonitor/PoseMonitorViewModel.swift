@@ -7,6 +7,7 @@ import SwiftData
 @Observable
 final class PoseMonitorViewModel {
     enum MonitorInput: String, CaseIterable, Identifiable {
+        case sceneReplay
         case demo
         case camera
 
@@ -14,7 +15,8 @@ final class PoseMonitorViewModel {
 
         var title: String {
             switch self {
-            case .demo: "演示数据源"
+            case .sceneReplay: "场景回放"
+            case .demo: "合成骨架"
             case .camera: "摄像头"
             }
         }
@@ -22,13 +24,18 @@ final class PoseMonitorViewModel {
 
     static var defaultInput: MonitorInput {
         #if targetEnvironment(simulator)
-        .demo
+        .sceneReplay
         #else
         .camera
         #endif
     }
 
     private(set) var input: MonitorInput = PoseMonitorViewModel.defaultInput
+
+    private(set) var replayScene: ReplayScene = ReplaySceneCatalog.defaultScene
+
+    /// 场景回放视频播放器（仅场景回放输入时非 nil），由 UI 的视频层同步展示。
+    private(set) var replayPlayer: AVPlayer?
 
     var demoScenario: DemoScenario = .auto {
         didSet {
@@ -89,13 +96,22 @@ final class PoseMonitorViewModel {
             }
             guard authorizationStatus == .authorized else { return }
             guard CameraPoseFrameSource.hasCameraDevice else {
-                errorMessage = "当前环境没有可用摄像头，请切换到演示数据源体验完整流程。"
+                errorMessage = "当前环境没有可用摄像头，请切换到场景回放或合成骨架体验完整流程。"
                 return
             }
         }
 
-        let newSource = makeSource(for: input)
+        let newSource: PoseFrameSource
+        do {
+            newSource = try makeSource(for: input)
+        } catch {
+            errorMessage = "无法加载回放场景：\(error.localizedDescription)"
+            replayPlayer = nil
+            isRunning = false
+            return
+        }
         source = newSource
+        replayPlayer = (newSource as? ReplayPoseFrameSource)?.player
         newSource.onFrame = { [weak self] frame in
             self?.handle(frame)
         }
@@ -125,6 +141,7 @@ final class PoseMonitorViewModel {
         source?.stop()
         source?.onFrame = nil
         source = nil
+        replayPlayer = nil
         cameraSession = nil
         recorder?.finish()
         recorder = nil
@@ -159,6 +176,16 @@ final class PoseMonitorViewModel {
         demoScenario = scenario
     }
 
+    func setReplayScene(_ scene: ReplayScene, modelContext: ModelContext) async {
+        guard scene != replayScene else { return }
+        let wasRunning = isRunning
+        stop()
+        replayScene = scene
+        if wasRunning {
+            await start(modelContext: modelContext)
+        }
+    }
+
     func toggleCalibration() {
         if isCalibrating {
             cancelCalibration()
@@ -178,7 +205,7 @@ final class PoseMonitorViewModel {
         state = .noPerson
     }
 
-    private func makeSource(for input: MonitorInput) -> PoseFrameSource {
+    private func makeSource(for input: MonitorInput) throws -> PoseFrameSource {
         if input == .camera {
             let cameraSource = CameraPoseFrameSource()
             cameraSession = cameraSource.session
@@ -187,9 +214,16 @@ final class PoseMonitorViewModel {
         }
         cameraSession = nil
         isFrontCamera = false
-        let demoSource = DemoPoseFrameSource()
-        demoSource.scenario = demoScenario
-        return demoSource
+        switch input {
+        case .sceneReplay:
+            return try ReplayPoseFrameSource(scene: replayScene)
+        case .demo:
+            let demoSource = DemoPoseFrameSource()
+            demoSource.scenario = demoScenario
+            return demoSource
+        case .camera:
+            fatalError("摄像头输入已在上面处理")
+        }
     }
 
     private func handle(_ frame: PoseFrame) {

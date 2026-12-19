@@ -16,7 +16,7 @@ extension RecordOrigin: AppEnum {
             ),
             .simulated: DisplayRepresentation(
                 title: "模拟记录",
-                subtitle: "演示数据源 / 模拟空间（非真实数据）",
+                subtitle: "场景回放 / 合成骨架 / 照片模拟空间（非真实数据）",
                 image: .init(systemName: "testtube.2")
             )
         ]

@@ -44,15 +44,24 @@ struct DetectedJoint: Equatable, Sendable {
 enum PoseSourceKind: String, Codable, CaseIterable, Sendable {
     case camera
     case demo
+    case sceneReplay
     case video
     case image
 
     var displayName: String {
         switch self {
         case .camera: "摄像头"
-        case .demo: "演示数据源（模拟关键点）"
+        case .demo: "合成骨架（模拟关键点）"
+        case .sceneReplay: "场景回放（演示视频）"
         case .video: "录制视频"
         case .image: "真实图片"
+        }
+    }
+
+    var isSimulated: Bool {
+        switch self {
+        case .camera, .video, .image: false
+        case .demo, .sceneReplay: true
         }
     }
 }

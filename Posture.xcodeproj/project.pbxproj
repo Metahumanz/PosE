@@ -11,11 +11,13 @@
 		0B6EAD165D5E5EE5CBBC7160 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E89D9C96F972D015F307C6C4 /* AppSettings.swift */; };
 		10093F6F36413A00F0B55770 /* PoseFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E04CAF10FE02A73B3EC5827 /* PoseFrame.swift */; };
 		169C6511934F634D03A2E52E /* PostureClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FFC5B73CE1C9284CA097C0 /* PostureClassifier.swift */; };
+		1737C627E54DD1C4849FF7AA /* ReplaySceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D72031E42C9568CA309DAD /* ReplaySceneTests.swift */; };
 		196D195AE82DB19DE934E247 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26247FE18A0B3E60031B19B0 /* RootView.swift */; };
 		1A2EA40F39DC6C8BDD08F166 /* MonitoringHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC97F3D963FDB90A9AB104A7 /* MonitoringHistoryView.swift */; };
 		1BF0B742D4FF292A5D0B4E9D /* forwardhead_010.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 9EC52EAA6318A2E37CCDDB2B /* forwardhead_010.jpg */; };
 		1C349C8DA0BEF7E4AB09FCDF /* MonitoringSessionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 066D4903A68824FA59E9BDB6 /* MonitoringSessionModels.swift */; };
 		2088B02DD0F4A421C9DA2A10 /* PostureMonitorScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF72B9515D3810F225E6380 /* PostureMonitorScreen.swift */; };
+		25959CA912071C7AB1D80758 /* slouch_recline.pose.json in Resources */ = {isa = PBXBuildFile; fileRef = E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */; };
 		2A542796881457AFC28B5A37 /* AnalysisScreenUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDA4C7783484A24891E1FEEE /* AnalysisScreenUITests.swift */; };
 		2E83288FBC9CAB245197DB8D /* MeasurementRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD8FC50889694B2B624EF250 /* MeasurementRecord.swift */; };
 		30A811626FE2915B1D821206 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0C08F52A15C4741C633C4F /* KeychainStore.swift */; };
@@ -23,26 +25,31 @@
 		3EE51DB1CFFBCC56B7E97357 /* DemoPoseFrameSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 367CA1C7759F3082B7BED1AE /* DemoPoseFrameSource.swift */; };
 		413C2E785EDB67A5C16B9617 /* SimulatedSpaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620E88DA1CBB3A5B8A617C25 /* SimulatedSpaceView.swift */; };
 		429DB55F30DF9ED8D9FA7EF4 /* InsightsRecordAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7662018B8D5B59719968614 /* InsightsRecordAdapters.swift */; };
+		42AD5414839AE054B0478D82 /* slouch_recline.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 4D94BF9E0B0BD0687291A0F0 /* slouch_recline.mp4 */; };
 		46142A8EB26F926F63AB5A80 /* AnalysisProvidersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83B9D98383B315145DB010A /* AnalysisProvidersTests.swift */; };
 		4652E5FE8FA559B189C6474C /* PostureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C47D6E27362B0743166CA24 /* PostureStore.swift */; };
 		4760428701A9FF846F467572 /* EnvironmentMeasureFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F9BD648FBBC1B0845D3F5F7 /* EnvironmentMeasureFlowTests.swift */; };
 		4A5B133960462A49DC394D5A /* PostureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676BFAE217447D3F5C14EBE5 /* PostureModels.swift */; };
+		53E0AE475C13D58900929D80 /* CREDITS.txt in Resources */ = {isa = PBXBuildFile; fileRef = C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */; };
 		55EECD3D350566605D231748 /* SiriIntentServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A88873E1EA58B681895C2E /* SiriIntentServices.swift */; };
 		5783FCE828258B3A1A87C868 /* CalibrationCollectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */; };
 		61A24B2DADA1216A11898C1C /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C555C051AC7696CCAF25DE5 /* AppRouter.swift */; };
 		655882ABF139D95A8E2394DD /* InsightsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931D6343E2F56DDB71DC01E /* InsightsModels.swift */; };
 		66E47914F65FE5C8584D8515 /* PoseOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30831FAACD031D980995B9D8 /* PoseOverlayView.swift */; };
+		680E05C3AB9A6FC4B9E69315 /* bench_phone.pose.json in Resources */ = {isa = PBXBuildFile; fileRef = 155BBBC959E1251211DBB418 /* bench_phone.pose.json */; };
 		68D9968C9EEE6BC0C7903E27 /* EnvironmentMeasureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110A4306904D4EE6F4944DEF /* EnvironmentMeasureScreen.swift */; };
 		703066AC18500EBD81E9AC8D /* InsightsStatisticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75862A0E5FDE6C564B135D2 /* InsightsStatisticsTests.swift */; };
 		70C90622CFCAFDD9F523F715 /* PostureStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D20CE43FC96FF4A271F600 /* PostureStateMachine.swift */; };
 		76C8141309BA43A7ADD08CB7 /* AIAnalysisScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE3D1BE858A83565A99D225 /* AIAnalysisScreen.swift */; };
 		779395A1072E25C3BE325900 /* IntentQueryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64BA7733372BB1B051EBCDB /* IntentQueryModels.swift */; };
+		79A56E1BF4863D8614C420D0 /* bench_phone.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 59EF6A383CD914F5A48535B9 /* bench_phone.mp4 */; };
 		7CF0811DA9159AE9A5C580B9 /* DemoPoseFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F068809D6212BC10256F2981 /* DemoPoseFactory.swift */; };
 		7D09A35B5FEA49C8B638035B /* AnalysisReportProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96621391299505B8A5748469 /* AnalysisReportProviders.swift */; };
 		802623B5A327E68DBAD50BCF /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1D375268A2522DCE6A6006 /* CameraService.swift */; };
 		8577EF90B5D6D8BB12361DBA /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE38482423AFCC7D07D5D106 /* SettingsScreen.swift */; };
 		8BEF6A1BD61750EC84CFB890 /* CameraPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20403B7C0A46783D5953DA1 /* CameraPreviewView.swift */; };
 		8F0D3120296CE1A270BC8A50 /* posture_demo.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 18B8E15FDFCA45AEEFA43146 /* posture_demo.mp4 */; };
+		9C3043E95B75C8E2C3A6CA55 /* ReplayScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9620DD778B4F4E1791E1EEA /* ReplayScene.swift */; };
 		9E02752BC653D20DDAE22607 /* VideoPoseProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AFC338F5A99E6E8965DFC8 /* VideoPoseProcessor.swift */; };
 		A32A7B622076285604A6659D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2FF51A9A6A7C101164E7F52D /* Assets.xcassets */; };
 		A9C8E5C61B7B18DCCD5BFC6C /* CalibrationCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC09EBACB201712DC378703C /* CalibrationCollector.swift */; };
@@ -50,6 +57,7 @@
 		B1A976BB3E46C53957D10001 /* SharedDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7AB011AA28A1113DF6BE96D /* SharedDefaults.swift */; };
 		B563FD457A8256DDDD41C370 /* standard_012.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 80E47D908997867ADDE94F7D /* standard_012.jpg */; };
 		BC0B645DC6B882F85298510E /* MeasurementDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1258448496445B52D26C8 /* MeasurementDomainTests.swift */; };
+		BEB9E8FBC4FB7BFC94A8516F /* ReplayPoseFrameSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B9F9FDF6D38F8B21DD521C /* ReplayPoseFrameSource.swift */; };
 		C370E616D77A4BCFAD8816F5 /* MeasurementHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92415B961AED95F7E9762E98 /* MeasurementHistoryView.swift */; };
 		C3D9D24EF5F1A8C3907EE258 /* ARMeasureContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FD7533A140ECC692E17C3 /* ARMeasureContainer.swift */; };
 		C5993E782C1FB0F4966917ED /* MeasurementFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C6AF71BDC2B37638BEFD6C /* MeasurementFlowUITests.swift */; };
@@ -67,6 +75,7 @@
 		EBBFFF8FF3E3EED07D1631DE /* AIAnalysisViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE42A8EC03A79581D78463E8 /* AIAnalysisViewModelTests.swift */; };
 		ECA774594F6651566105A4A4 /* EnvironmentMeasureViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E79A2CFC63BCCE07A141DD64 /* EnvironmentMeasureViewModel.swift */; };
 		ED6F27B6841AF3702A6FDDED /* MeasurementModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAD48F7EDE2BEBA6E4F06F4 /* MeasurementModels.swift */; };
+		F221ED907CB754AA5F9F1528 /* ReplayVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CCE37C6C942B1C963400813 /* ReplayVideoView.swift */; };
 		F445E9C7B0DBCBB5F9D85604 /* DemoPoseFactoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260E60A2A7E18B0D88708332 /* DemoPoseFactoryTests.swift */; };
 		F5FEB89FE60858D50296DC07 /* SiriIntentServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */; };
 		F76E74376E8BF9F6523ABB6C /* MonitoringSessionRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED681F4DFD02BEFB726657EC /* MonitoringSessionRecorderTests.swift */; };
@@ -99,10 +108,12 @@
 		0EF72B9515D3810F225E6380 /* PostureMonitorScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureMonitorScreen.swift; sourceTree = "<group>"; };
 		110A4306904D4EE6F4944DEF /* EnvironmentMeasureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureScreen.swift; sourceTree = "<group>"; };
 		1509D5DC14643BB209F3F735 /* PoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseFrameSource.swift; sourceTree = "<group>"; };
+		155BBBC959E1251211DBB418 /* bench_phone.pose.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = bench_phone.pose.json; sourceTree = "<group>"; };
 		18B8E15FDFCA45AEEFA43146 /* posture_demo.mp4 */ = {isa = PBXFileReference; path = posture_demo.mp4; sourceTree = "<group>"; };
 		1AAD48F7EDE2BEBA6E4F06F4 /* MeasurementModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementModels.swift; sourceTree = "<group>"; };
 		1C0C08F52A15C4741C633C4F /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		20D9196C08974AED799823B9 /* PostureStateMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureStateMachineTests.swift; sourceTree = "<group>"; };
+		21D72031E42C9568CA309DAD /* ReplaySceneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplaySceneTests.swift; sourceTree = "<group>"; };
 		260E60A2A7E18B0D88708332 /* DemoPoseFactoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoPoseFactoryTests.swift; sourceTree = "<group>"; };
 		26247FE18A0B3E60031B19B0 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2D1D375268A2522DCE6A6006 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
@@ -113,9 +124,12 @@
 		3836BE02B6BA8C8C068B75BD /* PoseDetectionPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseDetectionPipelineTests.swift; sourceTree = "<group>"; };
 		3B4FD89C1442100EA6795C87 /* AIAnalysisViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisViewModel.swift; sourceTree = "<group>"; };
 		464EA5186117952B47A6F0D5 /* AnalysisModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisModels.swift; sourceTree = "<group>"; };
+		49B9F9FDF6D38F8B21DD521C /* ReplayPoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayPoseFrameSource.swift; sourceTree = "<group>"; };
 		4D62A797E12DAD3F41E861F9 /* SpeechReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechReminder.swift; sourceTree = "<group>"; };
+		4D94BF9E0B0BD0687291A0F0 /* slouch_recline.mp4 */ = {isa = PBXFileReference; path = slouch_recline.mp4; sourceTree = "<group>"; };
 		4FB908204BD37B3D823D0843 /* PostureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureApp.swift; sourceTree = "<group>"; };
 		543EFA487A75D1162F2392D4 /* PostureUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PostureUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		59EF6A383CD914F5A48535B9 /* bench_phone.mp4 */ = {isa = PBXFileReference; path = bench_phone.mp4; sourceTree = "<group>"; };
 		5BC5C4AAF30E30A26EC4002A /* PoseDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseDetection.swift; sourceTree = "<group>"; };
 		5F9BD648FBBC1B0845D3F5F7 /* EnvironmentMeasureFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureFlowTests.swift; sourceTree = "<group>"; };
 		616E0BB3472EA49F9097F28C /* PostureTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PostureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -125,6 +139,7 @@
 		69FE11A1FD3BD44E3034F85E /* PostureClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureClassifierTests.swift; sourceTree = "<group>"; };
 		6ECC1E97D73D117606FEF03F /* Posture.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Posture.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		73F625B44159C8E248975018 /* PostureIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureIntents.swift; sourceTree = "<group>"; };
+		7CCE37C6C942B1C963400813 /* ReplayVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayVideoView.swift; sourceTree = "<group>"; };
 		7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationCollectorTests.swift; sourceTree = "<group>"; };
 		80E47D908997867ADDE94F7D /* standard_012.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = standard_012.jpg; sourceTree = "<group>"; };
 		90A88873E1EA58B681895C2E /* SiriIntentServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntentServices.swift; sourceTree = "<group>"; };
@@ -136,15 +151,18 @@
 		A75862A0E5FDE6C564B135D2 /* InsightsStatisticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsStatisticsTests.swift; sourceTree = "<group>"; };
 		AF593FA46F07353A8819BCB5 /* MonitoringSessionRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoringSessionRecorder.swift; sourceTree = "<group>"; };
 		B7AB011AA28A1113DF6BE96D /* SharedDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedDefaults.swift; sourceTree = "<group>"; };
+		B9620DD778B4F4E1791E1EEA /* ReplayScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayScene.swift; sourceTree = "<group>"; };
 		BC97F3D963FDB90A9AB104A7 /* MonitoringHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoringHistoryView.swift; sourceTree = "<group>"; };
 		BD8FC50889694B2B624EF250 /* MeasurementRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementRecord.swift; sourceTree = "<group>"; };
 		BDA4C7783484A24891E1FEEE /* AnalysisScreenUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisScreenUITests.swift; sourceTree = "<group>"; };
+		C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CREDITS.txt; sourceTree = "<group>"; };
 		C64BA7733372BB1B051EBCDB /* IntentQueryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentQueryModels.swift; sourceTree = "<group>"; };
 		CE38482423AFCC7D07D5D106 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		D2D6520362144F5A69C0E491 /* PoseMonitorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseMonitorViewModel.swift; sourceTree = "<group>"; };
 		D7662018B8D5B59719968614 /* InsightsRecordAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsRecordAdapters.swift; sourceTree = "<group>"; };
 		DDE3D1BE858A83565A99D225 /* AIAnalysisScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisScreen.swift; sourceTree = "<group>"; };
 		DE42A8EC03A79581D78463E8 /* AIAnalysisViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAnalysisViewModelTests.swift; sourceTree = "<group>"; };
+		E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = slouch_recline.pose.json; sourceTree = "<group>"; };
 		E5C6AF71BDC2B37638BEFD6C /* MeasurementFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementFlowUITests.swift; sourceTree = "<group>"; };
 		E6ED5E48924AA0E039CA4AB8 /* NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = NOTICE.txt; sourceTree = "<group>"; };
 		E79A2CFC63BCCE07A141DD64 /* EnvironmentMeasureViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureViewModel.swift; sourceTree = "<group>"; };
@@ -184,6 +202,7 @@
 				3836BE02B6BA8C8C068B75BD /* PoseDetectionPipelineTests.swift */,
 				69FE11A1FD3BD44E3034F85E /* PostureClassifierTests.swift */,
 				20D9196C08974AED799823B9 /* PostureStateMachineTests.swift */,
+				21D72031E42C9568CA309DAD /* ReplaySceneTests.swift */,
 				62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */,
 			);
 			path = PostureTests;
@@ -238,6 +257,18 @@
 			);
 			sourceTree = "<group>";
 		};
+		8A590F84DFCBCA3913B7CCC2 /* Scenes */ = {
+			isa = PBXGroup;
+			children = (
+				59EF6A383CD914F5A48535B9 /* bench_phone.mp4 */,
+				155BBBC959E1251211DBB418 /* bench_phone.pose.json */,
+				C32EBE3EC98BF30D3FF73210 /* CREDITS.txt */,
+				4D94BF9E0B0BD0687291A0F0 /* slouch_recline.mp4 */,
+				E1162D737AA4C817C5949E8B /* slouch_recline.pose.json */,
+			);
+			path = Scenes;
+			sourceTree = "<group>";
+		};
 		9152398E5D0BDE0C49D33B95 /* EnvironmentMeasure */ = {
 			isa = PBXGroup;
 			children = (
@@ -287,6 +318,8 @@
 				D2D6520362144F5A69C0E491 /* PoseMonitorViewModel.swift */,
 				30831FAACD031D980995B9D8 /* PoseOverlayView.swift */,
 				0EF72B9515D3810F225E6380 /* PostureMonitorScreen.swift */,
+				49B9F9FDF6D38F8B21DD521C /* ReplayPoseFrameSource.swift */,
+				7CCE37C6C942B1C963400813 /* ReplayVideoView.swift */,
 				99AFC338F5A99E6E8965DFC8 /* VideoPoseProcessor.swift */,
 			);
 			path = PostureMonitor;
@@ -321,6 +354,7 @@
 				2E04CAF10FE02A73B3EC5827 /* PoseFrame.swift */,
 				02FFC5B73CE1C9284CA097C0 /* PostureClassifier.swift */,
 				05D20CE43FC96FF4A271F600 /* PostureStateMachine.swift */,
+				B9620DD778B4F4E1791E1EEA /* ReplayScene.swift */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -354,6 +388,7 @@
 		F424EE5683422C425F2B85AC /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				8A590F84DFCBCA3913B7CCC2 /* Scenes */,
 				2FF51A9A6A7C101164E7F52D /* Assets.xcassets */,
 			);
 			path = Resources;
@@ -468,6 +503,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A32A7B622076285604A6659D /* Assets.xcassets in Resources */,
+				53E0AE475C13D58900929D80 /* CREDITS.txt in Resources */,
+				79A56E1BF4863D8614C420D0 /* bench_phone.mp4 in Resources */,
+				680E05C3AB9A6FC4B9E69315 /* bench_phone.pose.json in Resources */,
+				42AD5414839AE054B0478D82 /* slouch_recline.mp4 in Resources */,
+				25959CA912071C7AB1D80758 /* slouch_recline.pose.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -526,6 +566,9 @@
 				2088B02DD0F4A421C9DA2A10 /* PostureMonitorScreen.swift in Sources */,
 				70C90622CFCAFDD9F523F715 /* PostureStateMachine.swift in Sources */,
 				4652E5FE8FA559B189C6474C /* PostureStore.swift in Sources */,
+				BEB9E8FBC4FB7BFC94A8516F /* ReplayPoseFrameSource.swift in Sources */,
+				9C3043E95B75C8E2C3A6CA55 /* ReplayScene.swift in Sources */,
+				F221ED907CB754AA5F9F1528 /* ReplayVideoView.swift in Sources */,
 				196D195AE82DB19DE934E247 /* RootView.swift in Sources */,
 				8577EF90B5D6D8BB12361DBA /* SettingsScreen.swift in Sources */,
 				B1A976BB3E46C53957D10001 /* SharedDefaults.swift in Sources */,
@@ -560,6 +603,7 @@
 				CDB9C8FCAAD7E8314F04D134 /* PoseDetectionPipelineTests.swift in Sources */,
 				E55C42A98F771CA34826D3EE /* PostureClassifierTests.swift in Sources */,
 				DA2A2CF2182E2D3455D51156 /* PostureStateMachineTests.swift in Sources */,
+				1737C627E54DD1C4849FF7AA /* ReplaySceneTests.swift in Sources */,
 				F5FEB89FE60858D50296DC07 /* SiriIntentServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -159,7 +159,7 @@ enum AnalysisReportContextBuilder {
 
         return AnalysisReportContext(
             origin: posture.origin,
-            originLabel: posture.origin == .real ? "真实记录（摄像头 / AR）" : "模拟演示记录（演示数据源 / 模拟空间）",
+            originLabel: posture.origin == .real ? "真实记录（摄像头 / AR）" : "模拟演示记录（场景回放 / 合成骨架 / 照片模拟空间）",
             dataNotice: posture.origin.reportNotice,
             period: posture.period,
             periodLabel: posture.period.title,

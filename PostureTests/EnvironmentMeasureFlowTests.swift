@@ -95,7 +95,7 @@ struct EnvironmentMeasureFlowTests {
         #expect(MeasureItem.monitorHeightFromDesk.pointPathLabel == "桌面 → 显示器")
         #expect(MeasureItem.sittingToMonitorDistance.pointPathLabel == "坐姿位置 → 显示器")
         #expect(MeasureItem.groundReference.pointPathLabel == "地面基准点")
-        #expect(MeasureSourceKind.simulated.shortDisplayName == "模拟空间")
+        #expect(MeasureSourceKind.simulated.shortDisplayName == "照片模拟空间")
         #expect(MeasureSourceKind.ar.shortDisplayName == "AR 测量")
     }
 

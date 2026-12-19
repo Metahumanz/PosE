@@ -42,7 +42,7 @@ struct QueryPostureStatsIntent: AppIntent {
     @Parameter(title: "时间范围", description: "统计时间范围：今日、昨日或近七日，默认为今日。", default: .today)
     var period: PostureStatsQueryPeriod
 
-    @Parameter(title: "记录来源", description: "统计数据来源：真实记录（摄像头监测）或模拟记录（演示数据源）。默认为真实记录；模拟记录会在结果中明确说明非真实使用情况。", default: .real)
+    @Parameter(title: "记录来源", description: "统计数据来源：真实记录（摄像头监测）或模拟记录（场景回放 / 合成骨架）。默认为真实记录；模拟记录会在结果中明确说明非真实使用情况。", default: .real)
     var origin: RecordOrigin
 
     static var parameterSummary: some ParameterSummary {
@@ -104,7 +104,7 @@ struct QueryLatestMeasurementIntent: AppIntent {
     @Parameter(title: "测量项目", description: "要查询的环境测量项目，例如桌面高度、座椅高度、显示器相对桌面高度、坐姿位置到显示器水平距离或地面基准点。", default: .deskHeight)
     var item: MeasureItem
 
-    @Parameter(title: "记录来源", description: "测量数据来源：真实记录（AR 测量）或模拟记录（模拟空间）。默认为真实记录；模拟记录会在结果中明确说明非真实 AR 测量。", default: .real)
+    @Parameter(title: "记录来源", description: "测量数据来源：真实记录（AR 测量）或模拟记录（照片模拟空间）。默认为真实记录；模拟记录会在结果中明确说明非真实 AR 测量。", default: .real)
     var origin: RecordOrigin
 
     static var parameterSummary: some ParameterSummary {

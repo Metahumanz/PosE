@@ -9,14 +9,14 @@ enum MeasureSourceKind: String, Codable, CaseIterable, Sendable {
     var displayName: String {
         switch self {
         case .ar: "AR 测量"
-        case .simulated: "模拟空间数据源（模拟点）"
+        case .simulated: "照片模拟空间（模拟测点）"
         }
     }
 
     var shortDisplayName: String {
         switch self {
         case .ar: "AR 测量"
-        case .simulated: "模拟空间"
+        case .simulated: "照片模拟空间"
         }
     }
 }
@@ -171,22 +171,46 @@ struct MeasurementSessionState: Equatable, Sendable {
     }
 }
 
-/// 模拟空间中的一个可点选测点（米，Y 轴向上）。
+/// 照片模拟空间中的一个可点选测点（米，Y 轴向上）；photoAnchor 为真实办公照片上的归一化位置（原点左上）。
 struct SimulatedSpacePoint: Identifiable, Equatable, Sendable {
     let id: String
     let label: String
     let position: SIMD3<Float>
+    let photoAnchor: CGPoint
 }
 
-/// 明确标识的模拟测量数据源：用贴近真实坐姿办公场景的模拟三维点，走通与 AR 相同的业务流程。
+/// 明确标识的模拟测量数据源：真实办公环境照片 + 对应模拟三维测点，走通与 AR 相同的业务流程。
 enum SimulatedSpace {
-    static let ground = SimulatedSpacePoint(id: "ground", label: "地面", position: SIMD3<Float>(0.70, 0.0, 0.0))
-    static let desk = SimulatedSpacePoint(id: "desk", label: "桌面", position: SIMD3<Float>(0.75, 0.74, 0.0))
-    static let chair = SimulatedSpacePoint(id: "chair", label: "椅面", position: SIMD3<Float>(0.15, 0.45, 0.0))
-    static let monitor = SimulatedSpacePoint(id: "monitor", label: "显示器", position: SIMD3<Float>(0.85, 1.05, 0.0))
-    static let sitting = SimulatedSpacePoint(id: "sitting", label: "坐姿位置", position: SIMD3<Float>(0.10, 1.10, 0.0))
+    static let ground = SimulatedSpacePoint(
+        id: "ground", label: "地面",
+        position: SIMD3<Float>(0.70, 0.0, 0.0),
+        photoAnchor: CGPoint(x: 0.55, y: 0.88)
+    )
+    static let desk = SimulatedSpacePoint(
+        id: "desk", label: "桌面",
+        position: SIMD3<Float>(0.75, 0.74, 0.0),
+        photoAnchor: CGPoint(x: 0.20, y: 0.49)
+    )
+    static let chair = SimulatedSpacePoint(
+        id: "chair", label: "椅面",
+        position: SIMD3<Float>(0.15, 0.45, 0.0),
+        photoAnchor: CGPoint(x: 0.56, y: 0.70)
+    )
+    static let monitor = SimulatedSpacePoint(
+        id: "monitor", label: "显示器",
+        position: SIMD3<Float>(0.85, 1.05, 0.0),
+        photoAnchor: CGPoint(x: 0.07, y: 0.36)
+    )
+    static let sitting = SimulatedSpacePoint(
+        id: "sitting", label: "坐姿位置",
+        position: SIMD3<Float>(0.10, 1.10, 0.0),
+        photoAnchor: CGPoint(x: 0.55, y: 0.30)
+    )
 
     static let points: [SimulatedSpacePoint] = [ground, desk, chair, monitor, sitting]
-    static let maxX: Float = 1.0
-    static let maxY: Float = 1.3
+    static let photoAspect: CGFloat = 768.0 / 1024.0
+
+    static func point(at position: SIMD3<Float>) -> SimulatedSpacePoint? {
+        points.first { simd_distance($0.position, position) < 0.001 }
+    }
 }

@@ -43,8 +43,8 @@ private struct SessionRow: View {
                     .font(.headline)
                 Spacer()
                 Text(session.source.displayName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(session.source.isSimulated ? .medium : .regular))
+                    .foregroundStyle(session.source.isSimulated ? Color.orange : Color.secondary)
             }
 
             HStack(spacing: 6) {

@@ -24,7 +24,7 @@ enum RecordOrigin: String, CaseIterable, Identifiable, Codable, Sendable {
     var reportNotice: String {
         switch self {
         case .real: "以下均为真实使用记录（摄像头监测 / AR 测量）。"
-        case .simulated: "以下均为模拟演示记录（演示数据源 / 模拟空间），不是真实使用数据；请在分析中明确说明这是模拟演示结果。"
+        case .simulated: "以下均为模拟演示记录（场景回放视频 / 合成骨架 / 照片模拟空间），不是真实使用数据；请在分析中明确说明这是模拟演示结果。"
         }
     }
 
@@ -33,14 +33,14 @@ enum RecordOrigin: String, CaseIterable, Identifiable, Codable, Sendable {
         case .real:
             "暂无真实记录。真实记录来自摄像头监测与 AR 测量；模拟演示记录不会混入真实使用报告。"
         case .simulated:
-            "暂无模拟记录。可在“监测”使用演示数据源，或在“测量”的模拟空间保存记录。"
+            "暂无模拟记录。可在“监测”使用场景回放或合成骨架，或在“测量”的照片模拟空间保存记录。"
         }
     }
 
     init?(poseSource: PoseSourceKind) {
         switch poseSource {
         case .camera: self = .real
-        case .demo: self = .simulated
+        case .demo, .sceneReplay: self = .simulated
         case .video, .image: return nil
         }
     }

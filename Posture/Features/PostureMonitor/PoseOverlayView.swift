@@ -1,10 +1,17 @@
 import SwiftUI
 
+enum PoseOverlayMapping: Sendable {
+    case fill
+    case fit
+}
+
 struct PoseOverlayView: View {
     let frame: PoseFrame?
     let isMirrored: Bool
     /// 演示数据源无真实画面可对齐，可将骨架整体下移避免头部被导航栏/状态条遮挡。
     var verticalOffset: CGFloat = 0
+    /// fill 对应摄像头 resizeAspectFill；fit 对应场景回放视频 resizeAspect。
+    var mapping: PoseOverlayMapping = .fill
 
     private static let minimumConfidence: Float = 0.3
 
@@ -56,8 +63,14 @@ struct PoseOverlayView: View {
         let x = isMirrored ? 1 - normalized.x : normalized.x
         let y = 1 - normalized.y // Vision 原点在左下，视图原点在左上
 
-        // 与 AVCaptureVideoPreviewLayer 的 resizeAspectFill 保持一致
-        let scale = max(size.width / aspect, size.height)
+        // 与视频层的显示模式保持一致：fill = resizeAspectFill，fit = resizeAspect
+        let scale: CGFloat
+        switch mapping {
+        case .fill:
+            scale = max(size.width / aspect, size.height)
+        case .fit:
+            scale = min(size.width / aspect, size.height)
+        }
         let scaledWidth = aspect * scale
         let scaledHeight = scale
         let originX = (size.width - scaledWidth) / 2

@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 新增 Phase 5B 场景回放与模拟器产品验收：真实连续动作视频 + macOS Vision 关键点同步回放、真实办公照片模拟空间、保留合成骨架作为自动化数据源，并隔离模拟记录来源
+affected_areas:
+  - posture-monitoring
+  - environment-measurement
+  - feedback-insights
+  - ios-app

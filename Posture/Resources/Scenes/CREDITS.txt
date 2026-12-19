@@ -1,0 +1,24 @@
+Posture Phase 5B 内置场景素材来源与许可
+
+1. bench_phone.mp4
+   - 来源：Mixkit 免费视频素材，素材编号 #4899（https://assets.mixkit.co/videos/4899/4899-720.mp4）
+   - 许可：Mixkit Stock Video Free License（https://mixkit.co/license/）
+   - 处理：取前 12.6 秒，居中裁剪为 9:16 竖屏 720x1280，移除音轨，H.264 重编码，仅用于本地场景回放演示。
+   - 用途：真实连续动作“长椅看手机”坐姿场景；iOS 端实时进行姿态分析，不预设分类结果。
+
+2. slouch_recline.mp4
+   - 来源：Mixkit 免费视频素材，素材编号 #49537（https://assets.mixkit.co/videos/49537/49537-720.mp4）
+   - 许可：Mixkit Stock Video Free License（https://mixkit.co/license/）
+   - 处理：截取 3.5s–14.5s 共 11 秒，保持 1280x720 横屏，移除音轨，H.264 重编码，仅用于本地场景回放演示。
+   - 用途：真实连续动作“瘫坐后仰”坐姿场景；iOS 端实时进行姿态分析，不预设分类结果。
+
+3. *.pose.json
+   - 由 Scripts/preprocess_replay_scene.swift 在 macOS 上调用项目生产代码
+     VideoPoseProcessor / PoseDetectionService（Vision DetectHumanBodyPoseRequest）逐帧检测生成。
+   - 仅包含真实帧时间戳与人体关键点坐标/置信度；不包含姿态分类、状态机状态或提醒标签。
+   - 预处理会丢弃肩、髋、头部关键点置信度不足的帧，并按约 10 fps 采样以减小体积。
+
+4. office_photo.jpg（asset: OfficeScenePhoto）
+   - 来源：开源项目 PoseMon（https://github.com/linyiLYi/pose-monitor）中的标准坐姿真实照片 standard_012.jpg
+   - 许可：Apache License 2.0，Copyright (c) Lin Yi
+   - 用途：作为“照片模拟空间”的真实办公环境照片背景；画面上的测点为模拟三维测点，非真实 AR 测量。

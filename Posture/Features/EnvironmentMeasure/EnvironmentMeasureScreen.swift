@@ -82,18 +82,26 @@ struct EnvironmentMeasureScreen: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(.ultraThinMaterial, in: Capsule())
+                } else {
+                    simulatedSourceBadge
                 }
             } else {
-                Label("模拟空间数据源 · 模拟点，非真实 AR 测量", systemImage: "cube.transparent")
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.orange.opacity(0.2), in: Capsule())
-                    .accessibilityIdentifier("simulated-source-badge")
+                simulatedSourceBadge
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
+    }
+
+    private var simulatedSourceBadge: some View {
+        Label("真实办公照片 + 模拟测点 · 非真实 AR 测量", systemImage: "photo")
+            .font(.caption.weight(.medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.orange.opacity(0.2), in: Capsule())
+            .accessibilityIdentifier("simulated-source-badge")
     }
 
     private var itemPicker: some View {
@@ -167,7 +175,7 @@ struct EnvironmentMeasureScreen: View {
                 onTapPoint: { model.addPoint($0.position) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.black, in: RoundedRectangle(cornerRadius: 16))
             .padding(.horizontal, 12)
         }
     }
@@ -207,7 +215,11 @@ struct EnvironmentMeasureScreen: View {
                         model.save(modelContext: modelContext, settings: settings)
                     }
                 } else {
-                    Text("已选 \(model.points.count)/\(item.requiredPoints) 个点，继续点击场景中的测点")
+                    Text(
+                        model.mode == .simulated
+                            ? "已选 \(model.points.count)/\(item.requiredPoints) 个模拟测点，继续点击照片中的测点"
+                            : "已选 \(model.points.count)/\(item.requiredPoints) 个点，继续点击场景中的测点"
+                    )
                         .font(.subheadline)
                         .accessibilityIdentifier("measure-progress")
                     actionButtons(primaryTitle: nil, primaryEnabled: false, primaryAction: {})
@@ -215,7 +227,11 @@ struct EnvironmentMeasureScreen: View {
             } else {
                 Text("请选择要测量的项目")
                     .font(.subheadline.weight(.medium))
-                Text("手动选择测量项目后在场景中依次点击测点：高度按竖直差值计算，坐姿到显示器的距离按水平面计算。")
+                Text(
+                    model.mode == .simulated
+                        ? "手动选择测量项目后，在真实办公照片中依次点击模拟测点：高度按竖直差值计算，坐姿到显示器的距离按水平面计算。"
+                        : "手动选择测量项目后在场景中依次点击测点：高度按竖直差值计算，坐姿到显示器的距离按水平面计算。"
+                )
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

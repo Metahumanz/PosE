@@ -20,7 +20,8 @@ struct PostureMonitorScreen: View {
                 PoseOverlayView(
                     frame: model.currentFrame,
                     isMirrored: model.input == .camera && model.isFrontCamera,
-                    verticalOffset: model.input == .demo ? 130 : 0
+                    verticalOffset: model.input == .demo ? 130 : 0,
+                    mapping: model.input == .sceneReplay ? .fit : .fill
                 )
                 .ignoresSafeArea()
 
@@ -118,6 +119,34 @@ struct PostureMonitorScreen: View {
            let session = model.cameraSession {
             CameraPreviewView(session: session)
                 .ignoresSafeArea()
+        } else if model.input == .sceneReplay {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(.systemIndigo).opacity(0.32),
+                        Color.black.opacity(0.94),
+                        Color(.systemTeal).opacity(0.24)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                if let player = model.replayPlayer {
+                    ReplayVideoView(player: player)
+                }
+                LinearGradient(
+                    colors: [
+                        Color(.systemBackground).opacity(0.94),
+                        Color(.systemBackground).opacity(0.72),
+                        Color(.systemBackground).opacity(0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 150)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
+            }
+            .ignoresSafeArea()
         } else {
             LinearGradient(
                 colors: [
@@ -196,15 +225,9 @@ struct PostureMonitorScreen: View {
                     .accessibilityIdentifier("monitor-calibration-state")
                 Spacer(minLength: 8)
                 if model.input == .demo {
-                    Text("演示数据源 · 模拟关键点")
-                        .font(.caption2.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.orange.opacity(0.18), in: Capsule())
-                        .accessibilityIdentifier("monitor-demo-badge")
+                    sourceBadge("合成骨架 · 模拟关键点", identifier: "monitor-demo-badge")
+                } else if model.input == .sceneReplay {
+                    sourceBadge("场景回放 · 演示视频", identifier: "monitor-replay-badge")
                 }
             }
 
@@ -216,6 +239,18 @@ struct PostureMonitorScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func sourceBadge(_ title: String, identifier: String) -> some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(.orange)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.orange.opacity(0.18), in: Capsule())
+            .accessibilityIdentifier(identifier)
     }
 
     private var diagnosticsGrid: some View {
@@ -296,7 +331,45 @@ struct PostureMonitorScreen: View {
             }
             .pickerStyle(.segmented)
 
-            if model.input == .demo {
+            switch model.input {
+            case .sceneReplay:
+                HStack(spacing: 8) {
+                    Menu {
+                        Picker("回放场景", selection: Binding(
+                            get: { model.replayScene },
+                            set: { scene in
+                                Task { await model.setReplayScene(scene, modelContext: modelContext) }
+                            }
+                        )) {
+                            ForEach(ReplaySceneCatalog.all) { scene in
+                                Text(scene.title).tag(scene)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("场景：\(model.replayScene.title)")
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Color(.secondarySystemFill), in: Capsule())
+                    }
+                    .tint(.primary)
+                    .accessibilityIdentifier("monitor-replay-scene")
+                    Spacer(minLength: 0)
+                    calibrationButton
+                }
+                Text("真实连续动作 · macOS Vision 关键点；复用正式校准、分类与提醒，记录计入模拟演示")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("replay-guidance")
+            case .demo:
                 HStack(spacing: 8) {
                     Menu {
                         Picker("演示场景", selection: Binding(
@@ -324,7 +397,7 @@ struct PostureMonitorScreen: View {
                     Spacer(minLength: 0)
                     calibrationButton
                 }
-            } else {
+            case .camera:
                 Label("侧面拍摄更准确：耳朵、肩部与髋部同时入镜；画面仅在本机处理。", systemImage: "iphone")
                     .font(.caption2)
                     .foregroundStyle(.secondary)

@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 extension MonitoringSessionRecord {
-    /// 仅摄像头会话计入真实记录，演示数据源计入模拟记录；视频/图片不参与统计。
+    /// 仅摄像头会话计入真实记录；场景回放与合成骨架计入模拟记录，不与真实使用混算；视频/图片不参与统计。
     var statInput: SessionStatInput? {
         guard let origin = RecordOrigin(poseSource: source) else { return nil }
         return SessionStatInput(

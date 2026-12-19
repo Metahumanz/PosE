@@ -283,7 +283,7 @@ struct AIAnalysisScreen: View {
             if model.environmentSummary.isEmpty {
                 let hint = model.origin == .real
                     ? "暂无真实环境测量记录。请使用 AR 测量并保存记录。"
-                    : "暂无模拟环境测量记录。可在“测量”的模拟空间保存记录。"
+                    : "暂无模拟环境测量记录。可在“测量”的照片模拟空间保存记录。"
                 emptyState(text: hint, identifier: "analysis-empty-env")
             } else {
                 ForEach(model.environmentSummary.items) { item in
