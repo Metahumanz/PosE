@@ -27,5 +27,8 @@ struct RootView: View {
     RootView()
         .environment(AppRouter.shared)
         .environment(AppSettings.shared)
-        .modelContainer(for: [MonitoringSessionRecord.self, PostureEpisodeRecord.self], inMemory: true)
+        .modelContainer(
+            for: [MonitoringSessionRecord.self, PostureEpisodeRecord.self, MeasurementRecord.self],
+            inMemory: true
+        )
 }

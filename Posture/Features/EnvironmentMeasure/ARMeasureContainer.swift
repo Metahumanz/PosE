@@ -2,11 +2,13 @@ import ARKit
 import RealityKit
 import SwiftUI
 import UIKit
+import simd
 
+/// 真实 ARKit 测量视图：世界追踪 + 表面点选回调；点位标记与连线由外部测量状态驱动渲染。
 struct ARMeasureContainer: UIViewRepresentable {
-    @Binding var distanceMeters: Double?
-    @Binding var trackingStateText: String
-    @Binding var resetToken: Int
+    let points: [SIMD3<Float>]
+    let onTap: (SIMD3<Float>) -> Void
+    let onTrackingStateChange: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -27,16 +29,13 @@ struct ARMeasureContainer: UIViewRepresentable {
         arView.addGestureRecognizer(tap)
 
         context.coordinator.arView = arView
-        context.coordinator.lastResetToken = resetToken
+        context.coordinator.sync(points: points)
         return arView
     }
 
     func updateUIView(_ uiView: ARView, context: Context) {
         context.coordinator.parent = self
-        if context.coordinator.lastResetToken != resetToken {
-            context.coordinator.lastResetToken = resetToken
-            context.coordinator.clearMeasurement()
-        }
+        context.coordinator.sync(points: points)
     }
 }
 
@@ -44,9 +43,8 @@ struct ARMeasureContainer: UIViewRepresentable {
 final class Coordinator: NSObject, ARSessionDelegate {
     var parent: ARMeasureContainer
     weak var arView: ARView?
-    var lastResetToken = -1
 
-    private var points: [SIMD3<Float>] = []
+    private var renderedPoints: [SIMD3<Float>] = []
     private var anchors: [AnchorEntity] = []
 
     init(_ parent: ARMeasureContainer) {
@@ -56,14 +54,14 @@ final class Coordinator: NSObject, ARSessionDelegate {
     nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
         let text = Self.describe(frame.camera.trackingState)
         Task { @MainActor [weak self] in
-            self?.parent.trackingStateText = text
+            self?.parent.onTrackingStateChange(text)
         }
     }
 
     nonisolated func session(_ session: ARSession, didFailWithError error: Error) {
         let message = "AR 会话错误：\(error.localizedDescription)"
         Task { @MainActor [weak self] in
-            self?.parent.trackingStateText = message
+            self?.parent.onTrackingStateChange(message)
         }
     }
 
@@ -93,7 +91,7 @@ final class Coordinator: NSObject, ARSessionDelegate {
         guard let arView, recognizer.state == .ended else { return }
         let location = recognizer.location(in: arView)
         guard let result = arView.raycast(from: location, allowing: .estimatedPlane, alignment: .any).first else {
-            parent.trackingStateText = "未命中平面，请对准桌面、地面或墙面重试"
+            parent.onTrackingStateChange("未命中平面，请对准桌面、地面或墙面重试")
             return
         }
 
@@ -102,37 +100,33 @@ final class Coordinator: NSObject, ARSessionDelegate {
             result.worldTransform.columns.3.y,
             result.worldTransform.columns.3.z
         )
-
-        if points.count >= 2 {
-            clearMeasurement()
-        }
-        points.append(worldPoint)
-        addMarker(at: worldPoint, in: arView)
-
-        if points.count == 2 {
-            let start = points[0]
-            let end = points[1]
-            addLine(from: start, to: end, in: arView)
-            let distance = simd_distance(start, end)
-            parent.distanceMeters = Double(distance)
-            AppSettings.shared.recordMeasurement(Double(distance))
-            parent.trackingStateText = "已完成测量，点击平面可重新开始"
-        }
+        parent.onTap(worldPoint)
     }
 
-    func clearMeasurement() {
+    func sync(points: [SIMD3<Float>]) {
+        guard points != renderedPoints else { return }
+        renderedPoints = points
+        rebuildScene(points: points)
+    }
+
+    private func rebuildScene(points: [SIMD3<Float>]) {
         guard let arView else { return }
         for anchor in anchors {
             arView.scene.removeAnchor(anchor)
         }
         anchors.removeAll()
-        points.removeAll()
-        parent.distanceMeters = nil
+
+        for (index, point) in points.enumerated() {
+            addMarker(at: point, color: index == 0 ? .systemYellow : .systemOrange, in: arView)
+        }
+        if points.count >= 2 {
+            addLine(from: points[0], to: points[1], in: arView)
+        }
     }
 
-    private func addMarker(at position: SIMD3<Float>, in arView: ARView) {
+    private func addMarker(at position: SIMD3<Float>, color: UIColor, in arView: ARView) {
         let mesh = MeshResource.generateSphere(radius: 0.008)
-        let material = SimpleMaterial(color: .systemYellow, isMetallic: false)
+        let material = SimpleMaterial(color: color, isMetallic: false)
         let entity = ModelEntity(mesh: mesh, materials: [material])
 
         let anchor = AnchorEntity(world: position)

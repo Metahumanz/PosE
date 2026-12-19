@@ -36,6 +36,20 @@
                ReferencedContainer = "container:Posture.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AD1C737D6F08B39BDABA58F5"
+               BuildableName = "PostureUITests.xctest"
+               BlueprintName = "PostureUITests"
+               ReferencedContainer = "container:Posture.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -62,6 +76,17 @@
                BlueprintIdentifier = "EFE56A3852F9D7E71495FA99"
                BuildableName = "PostureTests.xctest"
                BlueprintName = "PostureTests"
+               ReferencedContainer = "container:Posture.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AD1C737D6F08B39BDABA58F5"
+               BuildableName = "PostureUITests.xctest"
+               BlueprintName = "PostureUITests"
                ReferencedContainer = "container:Posture.xcodeproj">
             </BuildableReference>
          </TestableReference>

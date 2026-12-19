@@ -14,9 +14,11 @@ struct MonitoringSessionRecorderTests {
         let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
 
         recorder.start(source: .demo)
-        for _ in 0..<5 { recorder.recordFrame(state: .normal) }
-        recorder.recordFrame(state: .suspect(.forwardHead))
-        recorder.recordFrame(state: .confirmed(.forwardHead))
+        for index in 0..<5 {
+            recorder.recordFrame(state: .normal, timestamp: Double(index))
+        }
+        recorder.recordFrame(state: .suspect(.forwardHead), timestamp: 5)
+        recorder.recordFrame(state: .confirmed(.forwardHead), timestamp: 6.5)
 
         let info = AbnormalEpisodeInfo(
             postureClass: .forwardHead,
@@ -37,6 +39,11 @@ struct MonitoringSessionRecorderTests {
         #expect(session.suspectFrames == 1)
         #expect(session.confirmedFrames == 1)
         #expect(session.confirmedEpisodeCount == 1)
+        // 实际持续时间：0→1→2→3→4 为 4 秒标准；4→5 为 1 秒疑似；5→6.5 为 1.5 秒确认
+        #expect(abs(session.standardSeconds - 4) < 0.0001)
+        #expect(abs(session.suspectSeconds - 1) < 0.0001)
+        #expect(abs(session.confirmedSeconds - 1.5) < 0.0001)
+        #expect(abs(session.noPersonSeconds) < 0.0001)
         #expect(session.source == .demo)
         #expect(session.endedAt == start.addingTimeInterval(30))
         #expect(session.episodes.count == 1)

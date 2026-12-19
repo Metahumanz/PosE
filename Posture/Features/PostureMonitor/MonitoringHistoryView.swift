@@ -47,8 +47,11 @@ private struct SessionRow: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("时长 \(formatted(session.duration)) · 总帧 \(session.totalFrames) · 标准 \(session.standardFrames) · 疑似 \(session.suspectFrames) · 确认 \(session.confirmedFrames)")
+            Text("时长 \(formatted(session.duration)) · 标准 \(formatted(session.standardSeconds)) · 疑似 \(formatted(session.suspectSeconds)) · 确认 \(formatted(session.confirmedSeconds)) · 无人/检测中 \(formatted(session.noPersonSeconds))")
                 .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("总帧 \(session.totalFrames) · 确认异常片段 \(session.confirmedEpisodeCount) 次")
+                .font(.caption2)
                 .foregroundStyle(.secondary)
 
             if session.endedAt == nil {

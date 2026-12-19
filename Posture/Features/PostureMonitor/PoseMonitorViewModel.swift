@@ -211,7 +211,7 @@ final class PoseMonitorViewModel {
         let step = stateMachine.step(classification, at: frame.timestamp)
         state = step.state
 
-        recorder?.recordFrame(state: step.state)
+        recorder?.recordFrame(state: step.state, timestamp: frame.timestamp)
 
         for event in step.events {
             switch event {

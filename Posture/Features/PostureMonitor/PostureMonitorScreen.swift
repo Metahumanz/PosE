@@ -80,6 +80,9 @@ struct PostureMonitorScreen: View {
     private var controlsOverlay: some View {
         VStack(spacing: 10) {
             statusCard
+            if model.input == .camera {
+                sideGuidanceCard
+            }
             sourceCard
             if model.isCalibrating {
                 calibrationCard
@@ -199,9 +202,24 @@ struct PostureMonitorScreen: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
     }
 
+    private var sideGuidanceCard: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "iphone")
+                .font(.subheadline)
+                .foregroundStyle(.blue)
+            Text("侧面拍摄更准确：把手机放在身体侧面（约与坐姿同高），让耳朵、肩部与髋部同时入镜，更利于识别颈部前倾；正面视角主要识别躯干倾斜。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityIdentifier("camera-side-guidance")
+    }
+
     private var calibrationCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("正在校准：请保持你认为标准的坐姿，上半身完整入镜")
+            Text("正在校准：请保持你认为标准的坐姿，上半身完整入镜（侧面拍摄更准确）")
                 .font(.caption)
             ProgressView(value: model.calibrationProgress.fraction)
         }
@@ -242,7 +260,7 @@ struct PostureMonitorScreen: View {
         if model.input == .demo {
             return "演示数据源仅用于体验业务流程，关键点为程序模拟，非真实识别结果"
         }
-        return "请将手机放在身前或侧面，保持上半身完整入镜；画面仅在本机处理"
+        return "建议侧面放置手机：耳朵、肩部与髋部同时入镜；画面仅在本机处理"
     }
 
     private var stateColor: Color {

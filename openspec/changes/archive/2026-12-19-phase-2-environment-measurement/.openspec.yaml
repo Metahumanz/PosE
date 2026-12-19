@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 实现 AR 工作环境测量（真实 ARKit + 模拟空间数据源共享计算与流程）、SwiftData 测量记录与历史，并完善侧面拍摄引导与监测时长统计
+affected_areas:
+  - environment-measurement
+  - posture-monitoring
+  - ios-app

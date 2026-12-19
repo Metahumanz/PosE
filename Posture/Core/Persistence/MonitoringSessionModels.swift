@@ -12,6 +12,11 @@ final class MonitoringSessionRecord {
     var confirmedFrames: Int
     var noPersonFrames: Int
     var confirmedEpisodeCount: Int
+    /// 各状态实际持续时间（秒），用于后续报告与统计计算
+    var standardSeconds: TimeInterval = 0
+    var suspectSeconds: TimeInterval = 0
+    var confirmedSeconds: TimeInterval = 0
+    var noPersonSeconds: TimeInterval = 0
     @Relationship(deleteRule: .cascade, inverse: \PostureEpisodeRecord.session)
     var episodes: [PostureEpisodeRecord]
 

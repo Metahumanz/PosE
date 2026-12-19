@@ -8,6 +8,7 @@ final class MonitoringSessionRecorder {
     let sessionStartDate: Date
     private(set) var session: MonitoringSessionRecord?
     private var activeEpisode: PostureEpisodeRecord?
+    private var lastFrameTimestamp: TimeInterval?
 
     init(context: ModelContext, sessionStartDate: Date = .now) {
         self.context = context
@@ -21,18 +22,31 @@ final class MonitoringSessionRecorder {
         save()
     }
 
-    func recordFrame(state: PostureMonitorState) {
+    /// 按帧时间戳累积各状态的实际持续时间（秒），不依赖固定帧率。
+    func recordFrame(state: PostureMonitorState, timestamp: TimeInterval) {
         guard let session else { return }
         session.totalFrames += 1
+        let delta: TimeInterval
+        if let last = lastFrameTimestamp {
+            delta = max(0, timestamp - last)
+        } else {
+            delta = 0
+        }
+        lastFrameTimestamp = timestamp
+
         switch state {
         case .normal:
             session.standardFrames += 1
+            session.standardSeconds += delta
         case .suspect:
             session.suspectFrames += 1
+            session.suspectSeconds += delta
         case .confirmed:
             session.confirmedFrames += 1
+            session.confirmedSeconds += delta
         case .noPerson, .detecting:
             session.noPersonFrames += 1
+            session.noPersonSeconds += delta
         }
     }
 

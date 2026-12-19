@@ -1,8 +1,8 @@
-# Posture（Phase 1）
+# Posture（Phase 2）
 
-原生 iOS 个人坐姿及工作环境管理应用。Phase 0 完成工程骨架与四项技术验证（真机验证后置）；Phase 1 完成模拟器优先的姿态监测业务：
-输入源抽象（摄像头 / 演示数据源 / 录制视频）、个人校准、姿态分类（颈部前倾、躯干倾斜）、持续时间状态机、TTS 语音提醒、监测会话与 SwiftData 持久化。
-AR 测量、Foundation Models、Siri AI Tool 仍为 Phase 0 骨架，待后续阶段完善与真机验收。
+原生 iOS 个人坐姿及工作环境管理应用。Phase 0 完成工程骨架与四项技术验证（真机验证后置）；Phase 1 完成模拟器优先的姿态监测业务（输入源抽象、个人校准、姿态分类、持续时间状态机、TTS 语音提醒、SwiftData 监测会话）。
+Phase 2 完成 AR 工作环境测量：5 类手动测量项目（地面基准点、桌面高度、座椅高度、显示器相对桌面高度、坐姿位置到显示器水平距离）、真实 ARKit 与明确标识的模拟空间数据源共享计算与会话逻辑、模拟空间示意场景点选、SwiftData 测量记录与历史页、侧面拍摄引导与监测实际时长统计。
+Foundation Models、Siri AI Tool、真实 ARKit 空间追踪与精度仍为待真机验收项。
 
 ## 环境要求
 
@@ -38,6 +38,14 @@ openspec validate --specs && openspec validate phase-0-foundation
 
 # 真实图片 / 测试视频算法验证（macOS 宿主，复用生产源码）
 ./Scripts/verify_pose_pipeline.sh
+
+# 仅运行单元测试 / 仅运行模拟器 UI 测试
+xcodebuild -project Posture.xcodeproj -scheme Posture -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=Posture iPhone 18 Pro' \
+  -derivedDataPath /tmp/PostureDerivedData -only-testing:PostureTests test
+xcodebuild -project Posture.xcodeproj -scheme Posture -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=Posture iPhone 18 Pro' \
+  -derivedDataPath /tmp/PostureDerivedData -only-testing:PostureUITests test
 ```
 
 ## 验证分层
