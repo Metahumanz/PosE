@@ -3,6 +3,8 @@ import SwiftUI
 struct PoseOverlayView: View {
     let frame: PoseFrame?
     let isMirrored: Bool
+    /// 演示数据源无真实画面可对齐，可将骨架整体下移避免头部被导航栏/状态条遮挡。
+    var verticalOffset: CGFloat = 0
 
     private static let minimumConfidence: Float = 0.3
 
@@ -60,6 +62,6 @@ struct PoseOverlayView: View {
         let scaledHeight = scale
         let originX = (size.width - scaledWidth) / 2
         let originY = (size.height - scaledHeight) / 2
-        return CGPoint(x: originX + x * scaledWidth, y: originY + y * scaledHeight)
+        return CGPoint(x: originX + x * scaledWidth, y: originY + y * scaledHeight + verticalOffset)
     }
 }

@@ -53,6 +53,8 @@ final class PostureEpisodeRecord {
     var confirmedAt: Date
     var endedAt: Date?
     var peakAngleDegrees: Double?
+    /// 颈部前倾峰值（头前倾比）；新增字段可选，旧记录迁移后为 nil。
+    var peakHeadForwardRatio: Double?
     var session: MonitoringSessionRecord?
 
     init(
@@ -60,13 +62,15 @@ final class PostureEpisodeRecord {
         startedAt: Date,
         confirmedAt: Date,
         endedAt: Date? = nil,
-        peakAngleDegrees: Double? = nil
+        peakAngleDegrees: Double? = nil,
+        peakHeadForwardRatio: Double? = nil
     ) {
         self.postureClassRawValue = postureClass.rawValue
         self.startedAt = startedAt
         self.confirmedAt = confirmedAt
         self.endedAt = endedAt
         self.peakAngleDegrees = peakAngleDegrees
+        self.peakHeadForwardRatio = peakHeadForwardRatio
     }
 
     var postureClass: PostureClass {
@@ -75,5 +79,19 @@ final class PostureEpisodeRecord {
 
     var duration: TimeInterval {
         (endedAt ?? confirmedAt).timeIntervalSince(startedAt)
+    }
+
+    /// 历史列表的峰值摘要：颈部前倾用头前倾比，躯干倾斜用角度；缺少对应指标时如实显示无数据。
+    var peakSummaryText: String {
+        switch postureClass {
+        case .forwardHead:
+            guard let ratio = peakHeadForwardRatio else { return "峰值 无数据" }
+            return String(format: "头前倾比峰值 %.2f", ratio)
+        case .trunkLean:
+            guard let angle = peakAngleDegrees else { return "峰值 无数据" }
+            return String(format: "峰值 %.0f°", angle)
+        case .standard:
+            return "峰值 无数据"
+        }
     }
 }

@@ -37,8 +37,8 @@ private struct SessionRow: View {
     let session: MonitoringSessionRecord
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(session.startedAt, format: .dateTime.month().day().hour().minute().second())
                     .font(.headline)
                 Spacer()
@@ -47,36 +47,79 @@ private struct SessionRow: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("时长 \(formatted(session.duration)) · 标准 \(formatted(session.standardSeconds)) · 疑似 \(formatted(session.suspectSeconds)) · 确认 \(formatted(session.confirmedSeconds)) · 无人/检测中 \(formatted(session.noPersonSeconds))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text("总帧 \(session.totalFrames) · 确认异常片段 \(session.confirmedEpisodeCount) 次")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Text("总时长 \(formatted(session.duration))")
+                if session.confirmedEpisodeCount > 0 {
+                    Text("·")
+                    Text("确认异常 \(session.confirmedEpisodeCount) 次")
+                        .foregroundStyle(.red)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .leading), count: 4),
+                spacing: 6
+            ) {
+                durationTile("标准", seconds: session.standardSeconds)
+                durationTile("疑似", seconds: session.suspectSeconds)
+                durationTile("确认", seconds: session.confirmedSeconds, highlightAbnormal: true)
+                durationTile("无人/检测", seconds: session.noPersonSeconds)
+            }
 
             if session.endedAt == nil {
-                Text("会话未正常结束")
+                Label("会话未正常结束", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }
 
-            ForEach(session.sortedEpisodes) { episode in
-                HStack(spacing: 6) {
-                    Text(episode.postureClass.displayName)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.red)
-                    Text("持续 \(formatted(episode.duration))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if let peak = episode.peakAngleDegrees {
-                        Text(String(format: "峰值 %.0f°", peak))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            if !session.sortedEpisodes.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(session.sortedEpisodes) { episode in
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(.red)
+                                .frame(width: 6, height: 6)
+                            Text(episode.postureClass.displayName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.red)
+                            Text("持续 \(formatted(episode.duration))")
+                                .font(.caption.monospacedDigit())
+                            Spacer(minLength: 6)
+                            Text(episode.peakSummaryText)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("monitor-episode-row")
                     }
                 }
+                .padding(8)
+                .background(Color.red.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func durationTile(_ title: String, seconds: TimeInterval, highlightAbnormal: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Text(formatted(seconds))
+                .font(.footnote.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(highlightAbnormal && seconds > 0 ? .red : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func formatted(_ duration: TimeInterval) -> String {

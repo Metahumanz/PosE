@@ -12,6 +12,13 @@ enum MeasureSourceKind: String, Codable, CaseIterable, Sendable {
         case .simulated: "模拟空间数据源（模拟点）"
         }
     }
+
+    var shortDisplayName: String {
+        switch self {
+        case .ar: "AR 测量"
+        case .simulated: "模拟空间"
+        }
+    }
 }
 
 enum MeasureAxis: String, Codable, Sendable {
@@ -74,6 +81,17 @@ enum MeasureItem: String, Codable, CaseIterable, Identifiable, Sendable {
         case .groundReference: .none
         case .deskHeight, .chairHeight, .monitorHeightFromDesk: .vertical
         case .sittingToMonitorDistance: .horizontal
+        }
+    }
+
+    /// 面向用户的可读点位说明（不暴露世界坐标）。
+    var pointPathLabel: String {
+        switch self {
+        case .groundReference: "地面基准点"
+        case .deskHeight: "地面 → 桌面"
+        case .chairHeight: "地面 → 椅面"
+        case .monitorHeightFromDesk: "桌面 → 显示器"
+        case .sittingToMonitorDistance: "坐姿位置 → 显示器"
         }
     }
 }

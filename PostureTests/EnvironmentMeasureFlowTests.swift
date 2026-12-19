@@ -73,6 +73,32 @@ struct EnvironmentMeasureFlowTests {
         #expect(allRecords.filter { $0.item == .deskHeight }.count == 1)
     }
 
+    @Test("未选择项目时点击测点给出提示且不产生点位")
+    func tapPointWithoutItemShowsFeedback() {
+        let model = EnvironmentMeasureViewModel()
+        model.addPoint(SimulatedSpace.desk.position)
+        #expect(model.points.isEmpty)
+        #expect(model.outcome == nil)
+        #expect(model.errorMessage == "请先选择要测量的项目")
+
+        model.selectItem(.deskHeight)
+        #expect(model.errorMessage == nil)
+        model.addPoint(SimulatedSpace.ground.position)
+        #expect(model.points.count == 1)
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test("测量历史使用可读点位摘要，不暴露世界坐标")
+    func readablePointSummary() {
+        #expect(MeasureItem.deskHeight.pointPathLabel == "地面 → 桌面")
+        #expect(MeasureItem.chairHeight.pointPathLabel == "地面 → 椅面")
+        #expect(MeasureItem.monitorHeightFromDesk.pointPathLabel == "桌面 → 显示器")
+        #expect(MeasureItem.sittingToMonitorDistance.pointPathLabel == "坐姿位置 → 显示器")
+        #expect(MeasureItem.groundReference.pointPathLabel == "地面基准点")
+        #expect(MeasureSourceKind.simulated.shortDisplayName == "模拟空间")
+        #expect(MeasureSourceKind.ar.shortDisplayName == "AR 测量")
+    }
+
     @Test("地面基准点保存为无数值记录")
     func groundReferenceSave() throws {
         let container = try makeContainer()

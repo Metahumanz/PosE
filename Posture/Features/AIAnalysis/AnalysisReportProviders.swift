@@ -38,6 +38,9 @@ enum LocalModelAvailability: Equatable, Sendable {
     case unavailable(String)
 
     static func current() -> LocalModelAvailability {
+        #if targetEnvironment(simulator)
+        return .unavailable("模拟器不支持端侧 Foundation Models")
+        #else
         switch SystemLanguageModel.default.availability {
         case .available:
             return .available
@@ -46,6 +49,7 @@ enum LocalModelAvailability: Equatable, Sendable {
         @unknown default:
             return .unavailable("端侧模型当前不可用")
         }
+        #endif
     }
 
     private static func describe(_ reason: SystemLanguageModel.Availability.UnavailableReason) -> String {

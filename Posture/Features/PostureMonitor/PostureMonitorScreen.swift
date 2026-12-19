@@ -9,6 +9,8 @@ struct PostureMonitorScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var model = PoseMonitorViewModel()
     @State private var showHistory = false
+    @State private var showDiagnostics = false
+    @State private var showSavedBanner = false
 
     var body: some View {
         NavigationStack {
@@ -17,14 +19,15 @@ struct PostureMonitorScreen: View {
 
                 PoseOverlayView(
                     frame: model.currentFrame,
-                    isMirrored: model.input == .camera && model.isFrontCamera
+                    isMirrored: model.input == .camera && model.isFrontCamera,
+                    verticalOffset: model.input == .demo ? 130 : 0
                 )
                 .ignoresSafeArea()
 
                 if model.input == .camera && model.authorizationStatus != .authorized {
                     permissionView
                 } else {
-                    controlsOverlay
+                    monitorOverlay
                 }
             }
             .navigationTitle("姿态监测")
@@ -36,17 +39,19 @@ struct PostureMonitorScreen: View {
                     } label: {
                         Label("记录", systemImage: "list.bullet.rectangle")
                     }
+                    .accessibilityIdentifier("monitor-history")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(model.isRunning ? "结束" : "开始") {
                         Task {
                             if model.isRunning {
-                                model.stop()
+                                stopMonitoring()
                             } else {
-                                await model.start(modelContext: modelContext)
+                                await startMonitoring()
                             }
                         }
                     }
+                    .accessibilityIdentifier("monitor-toggle")
                 }
             }
             .sheet(isPresented: $showHistory) {
@@ -66,6 +71,14 @@ struct PostureMonitorScreen: View {
                 handleRouterCommandIfNeeded()
             }
         }
+        .task(id: showSavedBanner) {
+            guard showSavedBanner else { return }
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.snappy(duration: 0.25)) {
+                showSavedBanner = false
+            }
+        }
         .onDisappear { model.stop() }
     }
 
@@ -76,10 +89,25 @@ struct PostureMonitorScreen: View {
         Task { @MainActor in
             switch command.action {
             case .start:
-                await model.start(modelContext: modelContext)
+                await startMonitoring()
             case .stop:
-                model.stop()
+                stopMonitoring()
             }
+        }
+    }
+
+    private func startMonitoring() async {
+        withAnimation(.snappy(duration: 0.2)) {
+            showSavedBanner = false
+        }
+        await model.start(modelContext: modelContext)
+    }
+
+    private func stopMonitoring() {
+        guard model.isRunning else { return }
+        model.stop()
+        withAnimation(.snappy(duration: 0.25)) {
+            showSavedBanner = true
         }
     }
 
@@ -104,16 +132,13 @@ struct PostureMonitorScreen: View {
         }
     }
 
-    private var controlsOverlay: some View {
-        VStack(spacing: 10) {
-            statusCard
-            if model.input == .camera {
-                sideGuidanceCard
+    private var monitorOverlay: some View {
+        VStack(spacing: 8) {
+            statusBar
+            if showSavedBanner {
+                savedBanner
             }
-            sourceCard
-            if model.isCalibrating {
-                calibrationCard
-            }
+            Spacer(minLength: 0)
             if let error = model.errorMessage {
                 Text(error)
                     .font(.caption)
@@ -122,67 +147,142 @@ struct PostureMonitorScreen: View {
                     .padding(10)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
-
-            Spacer()
-
-            Text(hintText)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
+            bottomControls
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
-    private var statusCard: some View {
+    private var statusBar: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(stateColor)
+                    .fill(statusColor)
                     .frame(width: 10, height: 10)
-                Text(model.state.displayName)
+                Text(statusTitle)
                     .font(.headline)
-                Spacer()
-                Text(model.input == .demo ? "演示数据源 · 模拟关键点" : "摄像头")
-                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .accessibilityIdentifier("monitor-status-title")
+                Spacer(minLength: 8)
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        showDiagnostics.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("诊断")
+                        Image(systemName: "chevron.down")
+                            .rotationEffect(.degrees(showDiagnostics ? 180 : 0))
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(
-                        model.input == .demo ? Color.orange.opacity(0.25) : Color.blue.opacity(0.2),
-                        in: Capsule()
-                    )
-            }
-
-            HStack(spacing: 14) {
-                Label("关键点 \(model.metrics.validJointCount)", systemImage: "figure.stand")
-                Label(String(format: "%.0f fps", model.framesPerSecond), systemImage: "speedometer")
-                if let angle = model.metrics.trunkLeanDegrees {
-                    Label(String(format: "躯干角 %.0f°", angle), systemImage: "angle")
+                    .padding(.vertical, 4)
+                    .background(Color(.secondarySystemFill), in: Capsule())
                 }
-                if let ratio = model.metrics.headForwardRatio {
-                    Label(String(format: "头前倾 %.2f", ratio), systemImage: "arrow.left.and.right")
-                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("monitor-diagnostics-toggle")
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
 
             HStack(spacing: 6) {
-                Image(systemName: settings.calibration.isCalibrated ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(settings.calibration.isCalibrated ? .green : .orange)
-                Text(calibrationText)
+                Image(systemName: calibrationIcon)
+                    .font(.caption)
+                    .foregroundStyle(calibrationColor)
+                Text(calibrationSummary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monitor-calibration-state")
+                Spacer(minLength: 8)
+                if model.input == .demo {
+                    Text("演示数据源 · 模拟关键点")
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.orange.opacity(0.18), in: Capsule())
+                        .accessibilityIdentifier("monitor-demo-badge")
+                }
+            }
+
+            if showDiagnostics {
+                diagnosticsGrid
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private var sourceCard: some View {
+    private var diagnosticsGrid: some View {
+        let hasBody = model.isRunning && model.metrics.validJointCount > 0
+        return LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+            spacing: 6
+        ) {
+            diagnosticItem(title: "关键点", value: hasBody ? "\(model.metrics.validJointCount)" : "—")
+            diagnosticItem(
+                title: "处理帧率",
+                value: hasBody && model.framesPerSecond > 0
+                    ? String(format: "%.0f fps", model.framesPerSecond)
+                    : "—"
+            )
+            diagnosticItem(
+                title: "躯干角",
+                value: hasBody ? model.metrics.trunkLeanDegrees.map { String(format: "%.0f°", $0) } ?? "—" : "—"
+            )
+            diagnosticItem(
+                title: "头前倾比",
+                value: hasBody ? model.metrics.headForwardRatio.map { String(format: "%.2f", $0) } ?? "—" : "—"
+            )
+        }
+        .padding(.top, 2)
+        .accessibilityIdentifier("monitor-diagnostics")
+    }
+
+    private func diagnosticItem(title: String, value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Text(value)
+                .font(.caption.monospacedDigit().weight(.medium))
+                .foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var savedBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+            Text("本次会话已保存")
+                .font(.footnote.weight(.medium))
+            Spacer(minLength: 8)
+            Button("查看记录") {
+                showSavedBanner = false
+                showHistory = true
+            }
+            .font(.footnote.weight(.semibold))
+            .buttonStyle(.plain)
+            .foregroundStyle(.blue)
+            .accessibilityIdentifier("monitor-saved-history")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityIdentifier("monitor-saved-banner")
+    }
+
+    private var bottomControls: some View {
         VStack(spacing: 10) {
             Picker("输入源", selection: Binding(
                 get: { model.input },
@@ -197,61 +297,69 @@ struct PostureMonitorScreen: View {
             .pickerStyle(.segmented)
 
             if model.input == .demo {
-                Picker("演示场景", selection: Binding(
-                    get: { model.demoScenario },
-                    set: { model.setDemoScenario($0) }
-                )) {
-                    ForEach(DemoScenario.allCases) { scenario in
-                        Text(scenario.title).tag(scenario)
+                HStack(spacing: 8) {
+                    Menu {
+                        Picker("演示场景", selection: Binding(
+                            get: { model.demoScenario },
+                            set: { model.setDemoScenario($0) }
+                        )) {
+                            ForEach(DemoScenario.allCases) { scenario in
+                                Text(scenario.title).tag(scenario)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("场景：\(model.demoScenario.title)")
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Color(.secondarySystemFill), in: Capsule())
                     }
+                    .tint(.primary)
+                    .accessibilityIdentifier("monitor-demo-scenario")
+                    Spacer(minLength: 0)
+                    calibrationButton
                 }
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Label("侧面拍摄更准确：耳朵、肩部与髋部同时入镜；画面仅在本机处理。", systemImage: "iphone")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("camera-side-guidance")
+                HStack {
+                    Spacer(minLength: 0)
+                    calibrationButton
+                }
             }
 
-            HStack {
-                Button(model.isCalibrating ? "取消校准" : "校准当前坐姿") {
-                    model.toggleCalibration()
-                }
-                .buttonStyle(.bordered)
-                .disabled(!model.isRunning)
-
-                Spacer()
-
-                if model.isCalibrating {
-                    Text("\(model.calibrationProgress.collectedFrames)/\(model.calibrationProgress.requiredFrames) 帧")
-                        .font(.caption.monospacedDigit())
+            if model.isCalibrating {
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView(value: model.calibrationProgress.fraction)
+                    Text("请保持标准坐姿，上半身完整入镜（侧面拍摄更准确）")
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
         }
         .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private var sideGuidanceCard: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "iphone")
-                .font(.subheadline)
-                .foregroundStyle(.blue)
-            Text("侧面拍摄更准确：把手机放在身体侧面（约与坐姿同高），让耳朵、肩部与髋部同时入镜，更利于识别颈部前倾；正面视角主要识别躯干倾斜。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private var calibrationButton: some View {
+        Button {
+            model.toggleCalibration()
+        } label: {
+            Label(model.isCalibrating ? "取消校准" : "校准当前坐姿", systemImage: model.isCalibrating ? "xmark" : "scope")
+                .font(.footnote.weight(.medium))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityIdentifier("camera-side-guidance")
-    }
-
-    private var calibrationCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("正在校准：请保持你认为标准的坐姿，上半身完整入镜（侧面拍摄更准确）")
-                .font(.caption)
-            ProgressView(value: model.calibrationProgress.fraction)
-        }
-        .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .buttonStyle(.bordered)
+        .tint(model.isCalibrating ? .orange : .blue)
+        .disabled(!model.isRunning)
+        .accessibilityIdentifier("monitor-calibration-button")
     }
 
     @ViewBuilder
@@ -275,28 +383,41 @@ struct PostureMonitorScreen: View {
         }
     }
 
-    private var calibrationText: String {
+    private var statusTitle: String {
+        if model.isCalibrating { return "校准中" }
+        if !model.isRunning { return "未开始监测" }
+        return model.state.displayName
+    }
+
+    private var statusColor: Color {
+        if model.isCalibrating { return .blue }
+        if !model.isRunning { return .gray }
+        switch model.state {
+        case .normal: return .green
+        case .suspect: return .yellow
+        case .confirmed: return .red
+        case .detecting: return .blue
+        case .noPerson: return .gray
+        }
+    }
+
+    private var calibrationSummary: String {
+        if model.isCalibrating {
+            return "正在校准 · \(model.calibrationProgress.collectedFrames)/\(model.calibrationProgress.requiredFrames) 帧"
+        }
         if settings.calibration.isCalibrated {
-            let baseline = settings.calibration.baselineTrunkLeanDegrees ?? 0
-            return String(format: "已校准（基准躯干角 %.1f°）", baseline)
+            return "已校准"
         }
         return "未校准 · 使用默认阈值"
     }
 
-    private var hintText: String {
-        if model.input == .demo {
-            return "演示数据源仅用于体验业务流程，关键点为程序模拟，非真实识别结果"
-        }
-        return "建议侧面放置手机：耳朵、肩部与髋部同时入镜；画面仅在本机处理"
+    private var calibrationIcon: String {
+        if model.isCalibrating { return "scope" }
+        return settings.calibration.isCalibrated ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
     }
 
-    private var stateColor: Color {
-        switch model.state {
-        case .normal: .green
-        case .suspect: .yellow
-        case .confirmed: .red
-        case .detecting: .blue
-        case .noPerson: .gray
-        }
+    private var calibrationColor: Color {
+        if model.isCalibrating { return .blue }
+        return settings.calibration.isCalibrated ? .green : .orange
     }
 }

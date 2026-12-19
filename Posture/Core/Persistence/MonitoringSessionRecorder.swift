@@ -57,7 +57,8 @@ final class MonitoringSessionRecorder {
             startedAt: sessionStartDate.addingTimeInterval(info.startedAt),
             confirmedAt: sessionStartDate.addingTimeInterval(info.confirmedAt),
             endedAt: nil,
-            peakAngleDegrees: info.peakAngleDegrees
+            peakAngleDegrees: info.peakAngleDegrees,
+            peakHeadForwardRatio: info.peakHeadForwardRatio
         )
         record.session = session
         context.insert(record)
@@ -73,6 +74,9 @@ final class MonitoringSessionRecorder {
         }
         if let peak = info.peakAngleDegrees {
             activeEpisode.peakAngleDegrees = peak
+        }
+        if let peakRatio = info.peakHeadForwardRatio {
+            activeEpisode.peakHeadForwardRatio = peakRatio
         }
         self.activeEpisode = nil
         save()

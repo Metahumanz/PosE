@@ -36,10 +36,6 @@ struct SettingsScreen: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("settings-model-source")
-                    Text(settings.analysisModelSource.detail)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
                     if settings.analysisModelSource == .cloud {
                         TextField("Base URL（如 https://api.deepseek.com/v1）", text: $settings.cloudBaseURL)
                             .textInputAutocapitalization(.never)
@@ -56,14 +52,14 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("settings-cloud-api-key")
                         LabeledContent(
                             "API Key 状态",
-                            value: settings.cloudAPIKey.isEmpty ? "未配置" : "已保存到本机钥匙串"
+                            value: settings.cloudAPIKey.isEmpty ? "未配置" : "已保存到钥匙串"
                         )
                         if let message = settings.cloudConfig.validationMessage, !settings.cloudBaseURL.isEmpty || !settings.cloudModel.isEmpty || !settings.cloudAPIKey.isEmpty {
                             Text(message)
                                 .font(.footnote)
                                 .foregroundStyle(.orange)
                         }
-                        Text("云端模型默认关闭，仅在手动选择云端并点击生成时发送结构化统计与测量数值，不上传摄像头画面。Base URL 填 OpenAI 兼容地址，系统自动拼接 /chat/completions；API Key 仅保存在本机钥匙串（Keychain），不写入项目或 Git。")
+                        Text("Base URL 填 OpenAI 兼容地址，自动补全 /chat/completions；API Key 仅保存在本机钥匙串。云端仅接收结构化统计与测量数值，不上传摄像头画面。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -110,6 +106,16 @@ struct SettingsScreen: View {
                     Text("摄像头画面仅在本机处理。PoseMon 仅作为开源设计参考（Apache 2.0），未复用其代码、模型与音频资产。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+
+                // 为 iOS 27 悬浮 TabBar 预留底部滚动空间，保证最后一行可完整露出。
+                Section {
+                    Color.clear
+                        .frame(height: 56)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .accessibilityHidden(true)
                 }
             }
             .navigationTitle("设置")

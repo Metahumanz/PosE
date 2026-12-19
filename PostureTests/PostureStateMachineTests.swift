@@ -156,4 +156,42 @@ struct PostureStateMachineTests {
         #expect(step.state == .detecting)
         #expect(step.events.isEmpty)
     }
+
+    @Test("异常片段分别记录躯干角峰值与头前倾比峰值")
+    func episodeRecordsMatchingPeaks() {
+        let forwardSmall = PostureClassification.posture(
+            .forwardHead,
+            PostureMetrics(trunkLeanDegrees: 1, headForwardRatio: 0.24, validJointCount: 12)
+        )
+        let forwardLarge = PostureClassification.posture(
+            .forwardHead,
+            PostureMetrics(trunkLeanDegrees: 3, headForwardRatio: 0.41, validJointCount: 12)
+        )
+        var machine = PostureStateMachine()
+        _ = machine.step(forwardSmall, at: 0)
+        _ = machine.step(forwardLarge, at: 2)
+        let confirm = machine.step(forwardLarge, at: 6)
+        guard case .confirmed(let episode) = confirm.events.first else {
+            Issue.record("期望 confirmed 事件")
+            return
+        }
+        #expect(episode.peakHeadForwardRatio == 0.41)
+        // 躯干角峰值独立保留，但颈部前倾展示应使用头前倾比
+        #expect(episode.peakAngleDegrees == 3)
+
+        let leanLarge = PostureClassification.posture(
+            .trunkLean,
+            PostureMetrics(trunkLeanDegrees: 31, headForwardRatio: 0.07, validJointCount: 12)
+        )
+        _ = machine.step(.noPerson, at: 7)
+        _ = machine.step(leanLarge, at: 10)
+        let leanConfirm = machine.step(leanLarge, at: 16)
+        guard case .confirmed(let leanEpisode) = leanConfirm.events.first else {
+            Issue.record("期望躯干倾斜 confirmed 事件")
+            return
+        }
+        #expect(leanEpisode.postureClass == .trunkLean)
+        #expect(leanEpisode.peakAngleDegrees == 31)
+        #expect(leanEpisode.peakHeadForwardRatio == 0.07)
+    }
 }

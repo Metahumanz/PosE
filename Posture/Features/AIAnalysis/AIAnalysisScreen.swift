@@ -14,13 +14,19 @@ struct AIAnalysisScreen: View {
         @Bindable var settings = settings
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     scopeCard(origin: $model.origin, period: $model.period)
                     postureCard
                     environmentCard
                     aiCard(modelSource: $settings.analysisModelSource)
+                    // 为 iOS 27 悬浮 TabBar 预留底部滚动空间，避免最后一块内容被遮挡。
+                    Color.clear
+                        .frame(height: 72)
+                        .accessibilityHidden(true)
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("智能分析")
@@ -40,36 +46,40 @@ struct AIAnalysisScreen: View {
     // MARK: - 统计范围
 
     private func scopeCard(origin: Binding<RecordOrigin>, period: Binding<AnalysisPeriod>) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Text("统计范围")
                     .font(.headline)
-                Spacer()
+                Spacer(minLength: 8)
                 Text(model.origin.badgeText)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(originAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 3)
                     .background(originAccent.opacity(0.12), in: Capsule())
                     .accessibilityIdentifier("analysis-origin-badge")
             }
-            Picker("记录来源", selection: origin) {
-                ForEach(RecordOrigin.allCases) { item in
-                    Text(item.title).tag(item)
+            HStack(spacing: 8) {
+                Picker("记录来源", selection: origin) {
+                    ForEach(RecordOrigin.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
                 }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("analysis-origin-picker")
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("analysis-origin-picker")
 
-            Picker("时间范围", selection: period) {
-                ForEach(AnalysisPeriod.allCases) { item in
-                    Text(item.title).tag(item)
+                Picker("时间范围", selection: period) {
+                    ForEach(AnalysisPeriod.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("analysis-period-picker")
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("analysis-period-picker")
         }
-        .padding(14)
+        .padding(12)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
@@ -77,7 +87,7 @@ struct AIAnalysisScreen: View {
 
     private var postureCard: some View {
         let stats = model.postureStats
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("姿态统计")
                     .font(.headline)
@@ -91,7 +101,7 @@ struct AIAnalysisScreen: View {
                 trendSection(stats)
                 chartSection(stats)
                 if stats.noPersonSeconds > 0 {
-                    Text("有效监测时长只统计标准 / 疑似 / 确认姿态，不含无人时段（本期无人或检测中 \(InsightsFormatting.duration(stats.noPersonSeconds))）。")
+                    Text("有效时长不含无人/检测中（本期 \(InsightsFormatting.duration(stats.noPersonSeconds))）。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -99,12 +109,12 @@ struct AIAnalysisScreen: View {
                 emptyState(text: model.origin.emptyHint, identifier: "analysis-empty-posture")
             }
         }
-        .padding(14)
+        .padding(12)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func statGrid(_ stats: PosturePeriodStats) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
             statTile(title: "有效监测时长", value: InsightsFormatting.duration(stats.effectiveSeconds), identifier: "stat-effective")
             statTile(title: "参考姿态占比", value: InsightsFormatting.percent(stats.standardRatio), identifier: "stat-ratio")
             statTile(title: "异常时长", value: InsightsFormatting.duration(stats.abnormalSeconds), identifier: "stat-abnormal")
@@ -113,7 +123,7 @@ struct AIAnalysisScreen: View {
     }
 
     private func statTile(title: String, value: String, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -124,40 +134,43 @@ struct AIAnalysisScreen: View {
                 .accessibilityIdentifier(identifier)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func trendSection(_ stats: PosturePeriodStats) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("变化趋势（\(stats.period.comparisonLabel)）")
                 .font(.subheadline.weight(.semibold))
             if stats.hasComparison {
-                trendRow(
-                    title: "参考姿态占比",
-                    deltaText: InsightsFormatting.signedPercentPoints(stats.standardRatioDeltaPoints),
-                    delta: stats.standardRatioDeltaPoints,
-                    higherIsBetter: true
-                )
-                trendRow(
-                    title: "异常时长",
-                    deltaText: InsightsFormatting.signedDuration(stats.abnormalSecondsDelta),
-                    delta: stats.abnormalSecondsDelta,
-                    higherIsBetter: false
-                )
-                trendRow(
-                    title: "有效监测时长",
-                    deltaText: InsightsFormatting.signedDuration(stats.effectiveSecondsDelta),
-                    delta: stats.effectiveSecondsDelta,
-                    higherIsBetter: true,
-                    neutral: true
-                )
-                trendRow(
-                    title: "提醒次数",
-                    deltaText: InsightsFormatting.signedCount(stats.reminderCountDelta),
-                    delta: Double(stats.reminderCountDelta),
-                    higherIsBetter: false
-                )
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 6) {
+                    trendRow(
+                        title: "参考姿态占比",
+                        deltaText: InsightsFormatting.signedPercentPoints(stats.standardRatioDeltaPoints),
+                        delta: stats.standardRatioDeltaPoints,
+                        higherIsBetter: true
+                    )
+                    trendRow(
+                        title: "异常时长",
+                        deltaText: InsightsFormatting.signedDuration(stats.abnormalSecondsDelta),
+                        delta: stats.abnormalSecondsDelta,
+                        higherIsBetter: false
+                    )
+                    trendRow(
+                        title: "有效监测时长",
+                        deltaText: InsightsFormatting.signedDuration(stats.effectiveSecondsDelta),
+                        delta: stats.effectiveSecondsDelta,
+                        higherIsBetter: true,
+                        neutral: true
+                    )
+                    trendRow(
+                        title: "提醒次数",
+                        deltaText: InsightsFormatting.signedCount(stats.reminderCountDelta),
+                        delta: Double(stats.reminderCountDelta),
+                        higherIsBetter: false
+                    )
+                }
             } else {
                 Text("上一周期暂无记录，暂无法比较变化趋势。")
                     .font(.caption)
@@ -182,56 +195,83 @@ struct AIAnalysisScreen: View {
             guard let delta, delta != 0 else { return "minus" }
             return delta > 0 ? "arrow.up.right" : "arrow.down.right"
         }()
-        return HStack {
+        return HStack(spacing: 3) {
             Text(title)
-                .font(.caption)
+                .font(.caption2)
                 .foregroundStyle(.secondary)
-            Spacer()
+                .lineLimit(1)
+            Spacer(minLength: 2)
             Image(systemName: icon)
                 .font(.caption2)
                 .foregroundStyle(color)
             Text(deltaText)
-                .font(.caption.weight(.medium))
+                .font(.caption2.weight(.medium))
                 .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func chartSection(_ stats: PosturePeriodStats) -> some View {
-        Chart {
-            ForEach(stats.dailyPoints) { point in
-                BarMark(
-                    x: .value("日期", point.day, unit: .day),
-                    y: .value("分钟", point.standardMinutes)
-                )
-                .foregroundStyle(by: .value("类型", "参考姿态"))
-                .cornerRadius(3)
-                BarMark(
-                    x: .value("日期", point.day, unit: .day),
-                    y: .value("分钟", point.abnormalMinutes)
-                )
-                .foregroundStyle(by: .value("类型", "异常姿态"))
-                .cornerRadius(3)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("每日姿态时长")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("单位：分钟")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
-        }
-        .chartForegroundStyleScale(["参考姿态": Color.green, "异常姿态": Color.orange])
-        .chartYAxisLabel("分钟")
-        .chartXAxis {
-            if stats.period == .today, let day = stats.dailyPoints.first?.day {
-                AxisMarks(values: [day]) { _ in
-                    AxisTick()
-                    AxisValueLabel(format: .dateTime.month().day())
+            Chart {
+                ForEach(stats.dailyPoints) { point in
+                    BarMark(
+                        x: .value("日期", point.day, unit: .day),
+                        y: .value("分钟", point.standardMinutes)
+                    )
+                    .foregroundStyle(by: .value("类型", "参考姿态"))
+                    .cornerRadius(3)
+                    BarMark(
+                        x: .value("日期", point.day, unit: .day),
+                        y: .value("分钟", point.abnormalMinutes)
+                    )
+                    .foregroundStyle(by: .value("类型", "异常姿态"))
+                    .cornerRadius(3)
                 }
             }
+            .chartForegroundStyleScale(["参考姿态": Color.green, "异常姿态": Color.orange])
+            .chartXAxis {
+                if stats.period == .today, let day = stats.dailyPoints.first?.day {
+                    AxisMarks(values: [day]) { _ in
+                        AxisTick()
+                        AxisValueLabel {
+                            Text(InsightsFormatting.dayLabel(day))
+                        }
+                    }
+                } else {
+                    AxisMarks(values: stats.dailyPoints.map(\.day)) { value in
+                        AxisTick()
+                        AxisValueLabel {
+                            if let date = value.as(Date.self) {
+                                Text(InsightsFormatting.dayLabel(date))
+                            }
+                        }
+                    }
+                }
+            }
+            .chartLegend(position: .bottom, spacing: 4)
+            .frame(height: 156)
+            .accessibilityIdentifier("analysis-chart")
         }
-        .chartLegend(position: .bottom)
-        .frame(height: 180)
-        .accessibilityIdentifier("analysis-chart")
     }
 
     // MARK: - 环境摘要
 
     private var environmentCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("环境摘要")
                     .font(.headline)
@@ -249,12 +289,12 @@ struct AIAnalysisScreen: View {
                 ForEach(model.environmentSummary.items) { item in
                     environmentRow(item)
                 }
-                Text("测量趋势只比较数值，不比较不同 AR 会话的世界坐标。")
+                Text("趋势仅比较数值，不比较不同 AR 会话的世界坐标。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(14)
+        .padding(12)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
@@ -284,12 +324,18 @@ struct AIAnalysisScreen: View {
                 Spacer()
                 if item.latestValueMeters != nil {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(InsightsFormatting.signedCentimeters(item.valueDeltaMeters))
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(item.valueDeltaMeters == nil ? Color.secondary : Color.blue)
-                        Text("较上次")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        if let delta = item.valueDeltaMeters {
+                            Text(InsightsFormatting.signedCentimeters(delta))
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(.blue)
+                            Text("较上次")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(item.history.count >= 2 ? "无可比数据" : "首次记录")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -314,7 +360,7 @@ struct AIAnalysisScreen: View {
                 .accessibilityIdentifier("analysis-env-chart-\(item.item.rawValue)")
             }
         }
-        .padding(12)
+        .padding(10)
         .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("analysis-env-\(item.item.rawValue)")
@@ -323,49 +369,35 @@ struct AIAnalysisScreen: View {
     // MARK: - AI 综合分析
 
     private func aiCard(modelSource: Binding<AnalysisModelSource>) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("AI 综合分析")
-                .font(.headline)
-            Picker("模型来源", selection: modelSource) {
-                ForEach(AnalysisModelSource.allCases) { source in
-                    Text(source.title).tag(source)
-                }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("analysis-model-source")
-            Text(modelSource.wrappedValue.detail)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            if case .unavailable(let reason) = model.localAvailability,
-               modelSource.wrappedValue == .local {
-                Label("本地模型不可用：\(reason)", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-            if model.origin == .simulated {
-                Label("当前基于模拟演示数据，生成的报告仅用于演示，不代表真实使用情况。", systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+        let blocker = model.generateBlocker(settings: settings)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("AI 综合分析")
+                    .font(.headline)
+                Spacer(minLength: 8)
+                modelSourceMenu(modelSource: modelSource)
             }
 
             Button {
                 Task { await model.generate(settings: settings) }
             } label: {
                 Label(model.report == nil ? "生成分析报告" : "重新生成分析报告", systemImage: "sparkles")
+                    .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.generateBlocker(settings: settings) != nil)
+            .buttonStyle(GenerateButtonStyle(isBlocked: blocker != nil))
+            .disabled(blocker != nil)
             .accessibilityIdentifier("analysis-generate")
 
             if model.isGenerating {
                 ProgressView("正在生成分析报告…")
                     .frame(maxWidth: .infinity)
-            } else if let blocker = model.generateBlocker(settings: settings) {
-                Text(blocker)
+            } else if let blocker {
+                Label(blocker, systemImage: "info.circle.fill")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(blocker.contains("暂无") ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("analysis-generate-hint")
             }
             if let error = model.errorMessage {
@@ -377,12 +409,44 @@ struct AIAnalysisScreen: View {
             if let report = model.report {
                 reportCard(report)
             }
-            Text("仅将本机确定性计算得到的统计与测量数值组织为结构化上下文交给所选模型，不上传摄像头画面；真实与模拟记录分开分析。")
+            Text("仅发送结构化统计与测量数值，不上传摄像头画面；真实与模拟记录分开分析。")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
-        .padding(14)
+        .padding(12)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func modelSourceMenu(modelSource: Binding<AnalysisModelSource>) -> some View {
+        let current = modelSource.wrappedValue
+        return Menu {
+            ForEach(AnalysisModelSource.allCases) { source in
+                Button {
+                    modelSource.wrappedValue = source
+                } label: {
+                    if current == source {
+                        Label(source.title, systemImage: "checkmark")
+                    } else {
+                        Text(source.title)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: current == .local ? "cpu" : "cloud")
+                    .font(.caption2)
+                Text(current.title)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+        }
+        .accessibilityIdentifier("analysis-model-source")
+        .accessibilityLabel("模型来源：\(current.title)")
     }
 
     private func reportCard(_ report: AnalysisReportContent) -> some View {
@@ -449,8 +513,22 @@ struct AIAnalysisScreen: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
+            .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
             .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct GenerateButtonStyle: ButtonStyle {
+    let isBlocked: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isBlocked ? Color.secondary : Color.white)
+            .background(
+                isBlocked ? Color(.tertiarySystemFill) : Color.accentColor,
+                in: Capsule()
+            )
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }

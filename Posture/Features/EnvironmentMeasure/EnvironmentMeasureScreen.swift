@@ -97,29 +97,53 @@ struct EnvironmentMeasureScreen: View {
     }
 
     private var itemPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(MeasureItem.allCases) { item in
-                    let isSelected = model.selectedItem == item
-                    Button {
-                        model.selectItem(item)
-                    } label: {
-                        Label(item.title, systemImage: item.icon)
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(
-                                isSelected ? Color.accentColor : Color(.secondarySystemBackground),
-                                in: Capsule()
-                            )
-                            .foregroundStyle(isSelected ? Color.white : Color.primary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("measure-item-\(item.rawValue)")
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(Array(MeasureItem.allCases.prefix(3))) { item in
+                    itemChip(item)
                 }
             }
-            .padding(.horizontal, 16)
+            HStack(spacing: 6) {
+                ForEach(Array(MeasureItem.allCases.dropFirst(3))) { item in
+                    itemChip(item)
+                }
+            }
         }
+        .padding(.horizontal, 12)
+    }
+
+    private func itemChip(_ item: MeasureItem) -> some View {
+        let isSelected = model.selectedItem == item
+        return Button {
+            model.selectItem(item)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: item.icon)
+                    .font(.caption)
+                Text(item.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
+            .frame(minHeight: 40)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected ? Color.accentColor : Color(.secondarySystemGroupedBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("measure-item-\(item.rawValue)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -139,6 +163,7 @@ struct EnvironmentMeasureScreen: View {
         } else {
             SimulatedSpaceView(
                 selectedPoints: model.points,
+                isDimmed: model.selectedItem == nil,
                 onTapPoint: { model.addPoint($0.position) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -150,9 +175,13 @@ struct EnvironmentMeasureScreen: View {
     private var resultCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let error = model.errorMessage {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle.fill")
+                    Text(error)
+                        .accessibilityIdentifier("measure-error")
+                }
+                .font(.caption)
+                .foregroundStyle(.red)
             }
 
             if let item = model.selectedItem {
@@ -205,7 +234,7 @@ struct EnvironmentMeasureScreen: View {
         HStack(spacing: 10) {
             if let primaryTitle {
                 Button(primaryTitle, action: primaryAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(MeasurePrimaryButtonStyle(isEnabled: primaryEnabled))
                     .disabled(!primaryEnabled)
                     .accessibilityIdentifier("measure-save")
             }
@@ -213,14 +242,30 @@ struct EnvironmentMeasureScreen: View {
                 model.retry()
             }
             .buttonStyle(.bordered)
+            .tint(.primary)
             .disabled(model.selectedItem == nil || (model.points.isEmpty && model.outcome == nil))
             .accessibilityIdentifier("measure-retry")
             Button("取消") {
                 model.cancel()
             }
             .buttonStyle(.bordered)
+            .tint(.primary)
             .accessibilityIdentifier("measure-cancel")
             Spacer()
         }
+    }
+}
+
+private struct MeasurePrimaryButtonStyle: ButtonStyle {
+    let isEnabled: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isEnabled ? Color.white : Color.secondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(isEnabled ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }

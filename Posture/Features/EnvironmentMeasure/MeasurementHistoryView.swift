@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import simd
 
 struct MeasurementHistoryView: View {
     @Environment(\.dismiss) private var dismiss
@@ -18,7 +19,12 @@ struct MeasurementHistoryView: View {
                 } else {
                     List {
                         ForEach(records) { record in
-                            MeasurementRecordRow(record: record)
+                            NavigationLink {
+                                MeasurementRecordDetailView(record: record)
+                            } label: {
+                                MeasurementRecordRow(record: record)
+                            }
+                            .accessibilityIdentifier("measurement-record-row")
                         }
                     }
                 }
@@ -38,7 +44,7 @@ private struct MeasurementRecordRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Label(record.item.title, systemImage: record.item.icon)
                     .font(.headline)
                 Spacer()
@@ -46,29 +52,54 @@ private struct MeasurementRecordRow: View {
                     .font(.headline.monospacedDigit())
                     .foregroundStyle(.blue)
             }
-            HStack(spacing: 6) {
-                Text(record.source.displayName)
-                Text("·")
-                Text(record.createdAt, format: .dateTime.month().day().hour().minute().second())
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            Text(pointSummary)
+            Text("记录于 \(record.createdAt.formatted(.dateTime.month().day().hour().minute())) · \(record.source.shortDisplayName)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(record.item.pointPathLabel)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
-        .accessibilityIdentifier("measurement-record-row")
+    }
+}
+
+struct MeasurementRecordDetailView: View {
+    let record: MeasurementRecord
+
+    var body: some View {
+        List {
+            Section("测量结果") {
+                LabeledContent("项目", value: record.item.title)
+                LabeledContent("结果", value: record.valueMeters != nil ? record.formattedValue : "已记录基准点")
+            }
+
+            Section("记录信息") {
+                LabeledContent("点位", value: record.item.pointPathLabel)
+                LabeledContent("来源", value: record.source.displayName)
+                LabeledContent(
+                    "记录时间",
+                    value: record.createdAt.formatted(.dateTime.year().month().day().hour().minute().second())
+                )
+            }
+
+            Section {
+                LabeledContent("起点", value: coordinate(record.startPoint))
+                if let end = record.endPoint {
+                    LabeledContent("终点", value: coordinate(end))
+                }
+                Text("世界坐标仅用于记录本次测量时的空间位置，不参与跨会话比较。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("空间坐标（仅本次记录）")
+            }
+        }
+        .navigationTitle(record.item.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("measurement-record-detail")
     }
 
-    private var pointSummary: String {
-        let start = record.startPoint
-        if let end = record.endPoint {
-            return String(
-                format: "起点 (%.2f, %.2f, %.2f) → 终点 (%.2f, %.2f, %.2f) 米",
-                start.x, start.y, start.z, end.x, end.y, end.z
-            )
-        }
-        return String(format: "基准点 (%.2f, %.2f, %.2f) 米", start.x, start.y, start.z)
+    private func coordinate(_ point: SIMD3<Float>) -> String {
+        String(format: "(%.2f, %.2f, %.2f) 米", point.x, point.y, point.z)
     }
 }

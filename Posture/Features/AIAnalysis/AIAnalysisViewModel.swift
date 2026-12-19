@@ -83,16 +83,16 @@ final class AIAnalysisViewModel {
     func generateBlocker(settings: AppSettings) -> String? {
         if isGenerating { return "正在生成分析报告…" }
         guard postureStats.hasData || !environmentSummary.isEmpty else {
-            return "当前范围暂无\(origin.title)，请先完成监测或测量，或切换统计范围。"
+            return "当前范围暂无\(origin.title)，请先完成监测或测量或切换统计范围。"
         }
         switch settings.analysisModelSource {
         case .local:
             if case .unavailable(let reason) = localAvailability {
-                return "本地模型不可用：\(reason)。统计与其他功能不受影响，可在“设置”中配置云端模型。"
+                return "本地模型不可用：\(reason)。可切换到云端模型，或在“设置”中配置。"
             }
         case .cloud:
             if let message = settings.cloudConfig.validationMessage {
-                return "云端模型未配置：\(message)。请在“设置”中完善云端模型配置。"
+                return "云端模型未配置：\(message)。请在“设置”中完善。"
             }
         }
         return nil

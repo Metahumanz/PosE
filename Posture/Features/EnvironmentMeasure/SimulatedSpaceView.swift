@@ -4,6 +4,7 @@ import simd
 /// 模拟空间数据源视图：用示意场景与可点选模拟点演示完整测量流程（非真实 AR 测量）。
 struct SimulatedSpaceView: View {
     let selectedPoints: [SIMD3<Float>]
+    var isDimmed: Bool = false
     let onTapPoint: (SimulatedSpacePoint) -> Void
 
     var body: some View {
@@ -40,6 +41,7 @@ struct SimulatedSpaceView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .opacity(isDimmed ? 0.55 : 1)
                     .position(x: projected.x, y: projected.y + 15)
                     .accessibilityIdentifier("space-point-\(point.id)")
                     .accessibilityLabel(point.label)

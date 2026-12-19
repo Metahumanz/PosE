@@ -25,7 +25,8 @@ struct MonitoringSessionRecorderTests {
             startedAt: 10,
             confirmedAt: 16,
             endedAt: 20,
-            peakAngleDegrees: 8
+            peakAngleDegrees: 8,
+            peakHeadForwardRatio: 0.41
         )
         recorder.episodeConfirmed(info)
         recorder.episodeRecovered(info)
@@ -54,7 +55,49 @@ struct MonitoringSessionRecorderTests {
         #expect(episode.confirmedAt == start.addingTimeInterval(16))
         #expect(episode.endedAt == start.addingTimeInterval(20))
         #expect(episode.peakAngleDegrees == 8)
+        #expect(episode.peakHeadForwardRatio == 0.41)
+        #expect(episode.peakSummaryText == "头前倾比峰值 0.41")
         #expect(abs(episode.duration - 10) < 0.001)
+    }
+
+    @Test("旧记录缺少头前倾比时如实显示无数据")
+    func legacyEpisodePeakSummary() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        let start = Date(timeIntervalSince1970: 3_000)
+        let recorder = MonitoringSessionRecorder(context: context, sessionStartDate: start)
+
+        recorder.start(source: .demo)
+        recorder.episodeConfirmed(AbnormalEpisodeInfo(
+            postureClass: .forwardHead,
+            startedAt: 1,
+            confirmedAt: 7,
+            endedAt: 12,
+            peakAngleDegrees: 0
+        ))
+        recorder.finish(at: start.addingTimeInterval(20))
+
+        let sessions = try context.fetch(FetchDescriptor<MonitoringSessionRecord>())
+        let session = try #require(sessions.first)
+        #expect(session.endedAt == start.addingTimeInterval(20))
+        let episode = try #require(session.episodes.first)
+        #expect(episode.peakHeadForwardRatio == nil)
+        #expect(episode.peakSummaryText == "峰值 无数据")
+
+        // 躯干倾斜的旧记录仍用已有角度峰值；缺少角度时同样显示无数据
+        let leanWithAngle = PostureEpisodeRecord(
+            postureClass: .trunkLean,
+            startedAt: start,
+            confirmedAt: start,
+            peakAngleDegrees: 28
+        )
+        #expect(leanWithAngle.peakSummaryText == "峰值 28°")
+        let leanWithoutPeak = PostureEpisodeRecord(
+            postureClass: .trunkLean,
+            startedAt: start,
+            confirmedAt: start
+        )
+        #expect(leanWithoutPeak.peakSummaryText == "峰值 无数据")
     }
 
     @Test("结束时会话中未恢复的异常片段以结束时间收尾")

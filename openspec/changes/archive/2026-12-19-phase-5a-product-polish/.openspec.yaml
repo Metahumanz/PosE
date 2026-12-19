@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 按方向 A 实施 Phase 5A 产品体验优化（监测页/测量页/分析页/设置页与历史记录），修复 P0/P1 体验问题并保持四 Tab、原生 SwiftUI 与演示数据源不变
+affected_areas:
+  - posture-monitoring
+  - environment-measurement
+  - feedback-insights
+  - ios-app

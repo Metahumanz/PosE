@@ -65,6 +65,10 @@ final class EnvironmentMeasureViewModel {
     }
 
     func addPoint(_ point: SIMD3<Float>) {
+        guard session.item != nil else {
+            errorMessage = "请先选择要测量的项目"
+            return
+        }
         errorMessage = nil
         let wasComplete = session.isComplete
         let outcome = session.addPoint(point)

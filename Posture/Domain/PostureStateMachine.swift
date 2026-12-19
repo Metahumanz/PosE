@@ -38,7 +38,26 @@ struct AbnormalEpisodeInfo: Equatable, Sendable {
     let startedAt: TimeInterval
     let confirmedAt: TimeInterval
     let endedAt: TimeInterval?
+    /// 躯干倾斜峰值（度）；颈部前倾片段不以此作为峰值依据。
     let peakAngleDegrees: Double?
+    /// 颈部前倾峰值（头前倾比）；旧记录可能为空。
+    let peakHeadForwardRatio: Double?
+
+    init(
+        postureClass: PostureClass,
+        startedAt: TimeInterval,
+        confirmedAt: TimeInterval,
+        endedAt: TimeInterval? = nil,
+        peakAngleDegrees: Double? = nil,
+        peakHeadForwardRatio: Double? = nil
+    ) {
+        self.postureClass = postureClass
+        self.startedAt = startedAt
+        self.confirmedAt = confirmedAt
+        self.endedAt = endedAt
+        self.peakAngleDegrees = peakAngleDegrees
+        self.peakHeadForwardRatio = peakHeadForwardRatio
+    }
 }
 
 enum PostureEvent: Equatable, Sendable {
@@ -65,6 +84,7 @@ struct PostureStateMachine: Sendable {
     private var episodeStart: TimeInterval?
     private var confirmedAt: TimeInterval?
     private var peakAngle: Double?
+    private var peakHeadForwardRatio: Double?
     private var normalRunStart: TimeInterval?
 
     init(thresholds: PostureThresholds = .default) {
@@ -77,6 +97,7 @@ struct PostureStateMachine: Sendable {
         episodeStart = nil
         confirmedAt = nil
         peakAngle = nil
+        peakHeadForwardRatio = nil
         normalRunStart = nil
     }
 
@@ -147,11 +168,10 @@ struct PostureStateMachine: Sendable {
     ) -> [PostureEvent] {
         normalRunStart = nil
         let angle = metrics.trunkLeanDegrees
+        let headRatio = metrics.headForwardRatio
 
         if activeClass == postureClass, let start = episodeStart {
-            if let angle {
-                peakAngle = max(peakAngle ?? angle, angle)
-            }
+            updatePeaks(angle: angle, headRatio: headRatio)
             let duration = time - start
             if confirmedAt != nil {
                 state = .confirmed(postureClass)
@@ -164,7 +184,8 @@ struct PostureStateMachine: Sendable {
                     startedAt: start,
                     confirmedAt: time,
                     endedAt: nil,
-                    peakAngleDegrees: peakAngle
+                    peakAngleDegrees: peakAngle,
+                    peakHeadForwardRatio: peakHeadForwardRatio
                 )
                 state = .confirmed(postureClass)
                 return [.confirmed(episode)]
@@ -182,9 +203,19 @@ struct PostureStateMachine: Sendable {
         episodeStart = time
         confirmedAt = nil
         peakAngle = angle
+        peakHeadForwardRatio = headRatio
         normalRunStart = nil
         state = thresholds.suspectDuration <= 0 ? .suspect(postureClass) : .normal
         return events
+    }
+
+    private mutating func updatePeaks(angle: Double?, headRatio: Double?) {
+        if let angle {
+            peakAngle = max(peakAngle ?? angle, angle)
+        }
+        if let headRatio {
+            peakHeadForwardRatio = max(peakHeadForwardRatio ?? headRatio, headRatio)
+        }
     }
 
     private func finishEpisode(endedAt: TimeInterval) -> AbnormalEpisodeInfo? {
@@ -194,7 +225,8 @@ struct PostureStateMachine: Sendable {
             startedAt: episodeStart,
             confirmedAt: confirmedAt,
             endedAt: endedAt,
-            peakAngleDegrees: peakAngle
+            peakAngleDegrees: peakAngle,
+            peakHeadForwardRatio: peakHeadForwardRatio
         )
     }
 
@@ -203,6 +235,7 @@ struct PostureStateMachine: Sendable {
         episodeStart = nil
         confirmedAt = nil
         peakAngle = nil
+        peakHeadForwardRatio = nil
         normalRunStart = nil
     }
 }
