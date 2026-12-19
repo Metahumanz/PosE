@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-19
+goal: 完善 App Intents（开始/结束监测、姿态统计查询、环境测量查询、提醒设置、打开 AR 测量）与综合摘要 Skill 兼容实现，复用现有业务逻辑与 SwiftData，并让提醒间隔实际生效
+affected_areas:
+  - siri-integration
+  - posture-monitoring
+  - ios-app

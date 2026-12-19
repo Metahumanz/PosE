@@ -69,6 +69,40 @@ enum PosturePhrases {
     }
 }
 
+/// 语音提醒节流：按“提醒间隔”限制重复语音提醒，并保证恢复提示仅针对实际播报过提醒的异常片段。
+struct VoiceReminderGate: Equatable, Sendable {
+    private(set) var lastReminderDate: Date?
+    private(set) var activeEpisodeAnnounced = false
+
+    mutating func reset() {
+        lastReminderDate = nil
+        activeEpisodeAnnounced = false
+    }
+
+    /// 确认异常事件是否应播报语音提醒；间隔内或语音关闭时抑制播报。
+    mutating func consumeConfirmedAbnormal(now: Date, intervalMinutes: Int, voiceEnabled: Bool) -> Bool {
+        guard voiceEnabled else {
+            activeEpisodeAnnounced = false
+            return false
+        }
+        let interval = TimeInterval(max(1, intervalMinutes) * 60)
+        if let lastReminderDate, now.timeIntervalSince(lastReminderDate) < interval {
+            activeEpisodeAnnounced = false
+            return false
+        }
+        lastReminderDate = now
+        activeEpisodeAnnounced = true
+        return true
+    }
+
+    /// 恢复事件是否应播报正向反馈；仅在本次异常片段确实播报过提醒且语音开启时播报。
+    mutating func consumeRecovered(voiceEnabled: Bool) -> Bool {
+        let announced = activeEpisodeAnnounced
+        activeEpisodeAnnounced = false
+        return voiceEnabled && announced
+    }
+}
+
 @MainActor
 protocol SpeechReminderPlaying: AnyObject {
     func speak(_ text: String)

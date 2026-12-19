@@ -12,6 +12,6 @@ struct PostureApp: App {
                 .environment(router)
                 .environment(settings)
         }
-        .modelContainer(for: [MonitoringSessionRecord.self, PostureEpisodeRecord.self, MeasurementRecord.self])
+        .modelContainer(PostureStore.shared)
     }
 }

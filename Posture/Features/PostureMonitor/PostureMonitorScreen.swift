@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PostureMonitorScreen: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
     @State private var model = PoseMonitorViewModel()
@@ -52,8 +53,34 @@ struct PostureMonitorScreen: View {
                 MonitoringHistoryView()
             }
         }
-        .task { await model.autoStartIfNeeded(modelContext: modelContext) }
+        .task {
+            if router.monitorCommand?.action == .stop {
+                handleRouterCommandIfNeeded()
+            } else {
+                await model.autoStartIfNeeded(modelContext: modelContext)
+                handleRouterCommandIfNeeded()
+            }
+        }
+        .onChange(of: router.monitorCommand) { _, command in
+            if command != nil {
+                handleRouterCommandIfNeeded()
+            }
+        }
         .onDisappear { model.stop() }
+    }
+
+    /// 衔接 App Intents：复用监测页现有开始/结束业务流程。
+    private func handleRouterCommandIfNeeded() {
+        guard let command = router.monitorCommand else { return }
+        router.consumeMonitorCommand(command.id)
+        Task { @MainActor in
+            switch command.action {
+            case .start:
+                await model.start(modelContext: modelContext)
+            case .stop:
+                model.stop()
+            }
+        }
     }
 
     @ViewBuilder

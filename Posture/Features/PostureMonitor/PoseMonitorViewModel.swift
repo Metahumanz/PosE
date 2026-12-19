@@ -58,6 +58,7 @@ final class PoseMonitorViewModel {
     @ObservationIgnored private let speechPlayer: SpeechReminderPlaying
     @ObservationIgnored private var source: PoseFrameSource?
     @ObservationIgnored private var stateMachine = PostureStateMachine()
+    @ObservationIgnored private var voiceGate = VoiceReminderGate()
     @ObservationIgnored private var recorder: MonitoringSessionRecorder?
     @ObservationIgnored private var collector = CalibrationCollector()
     @ObservationIgnored private var lastFrameTimestamp: TimeInterval?
@@ -100,6 +101,7 @@ final class PoseMonitorViewModel {
         }
 
         stateMachine.reset()
+        voiceGate.reset()
         collector.reset()
         isCalibrating = false
         calibrationProgress = collector.progress
@@ -128,6 +130,7 @@ final class PoseMonitorViewModel {
         recorder = nil
         speechPlayer.stop()
         stateMachine.reset()
+        voiceGate.reset()
         collector.reset()
         isCalibrating = false
         calibrationProgress = collector.progress
@@ -214,22 +217,7 @@ final class PoseMonitorViewModel {
         recorder?.recordFrame(state: step.state, timestamp: frame.timestamp)
 
         for event in step.events {
-            switch event {
-            case .confirmed(let info):
-                recorder?.episodeConfirmed(info)
-                if settings.voiceReminderEnabled {
-                    speechPlayer.speak(
-                        PosturePhrases.reminder(for: info.postureClass, style: settings.reminderPhraseStyle)
-                    )
-                }
-            case .recovered(let info):
-                recorder?.episodeRecovered(info)
-                if settings.voiceReminderEnabled {
-                    speechPlayer.speak(
-                        PosturePhrases.recovery(for: info.postureClass, style: settings.reminderPhraseStyle)
-                    )
-                }
-            }
+            handleEvent(event)
         }
 
         let now = Date()
@@ -245,6 +233,30 @@ final class PoseMonitorViewModel {
                     headForwardRatio: frameMetrics.headForwardRatio
                 )
             )
+        }
+    }
+
+    /// 处理状态机事件：持久化异常片段，并按提醒间隔与所选文案风格触发语音。
+    func handleEvent(_ event: PostureEvent, now: Date = .now) {
+        switch event {
+        case .confirmed(let info):
+            recorder?.episodeConfirmed(info)
+            if voiceGate.consumeConfirmedAbnormal(
+                now: now,
+                intervalMinutes: settings.reminderIntervalMinutes,
+                voiceEnabled: settings.voiceReminderEnabled
+            ) {
+                speechPlayer.speak(
+                    PosturePhrases.reminder(for: info.postureClass, style: settings.reminderPhraseStyle)
+                )
+            }
+        case .recovered(let info):
+            recorder?.episodeRecovered(info)
+            if voiceGate.consumeRecovered(voiceEnabled: settings.voiceReminderEnabled) {
+                speechPlayer.speak(
+                    PosturePhrases.recovery(for: info.postureClass, style: settings.reminderPhraseStyle)
+                )
+            }
         }
     }
 

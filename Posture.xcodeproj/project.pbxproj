@@ -24,8 +24,10 @@
 		413C2E785EDB67A5C16B9617 /* SimulatedSpaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620E88DA1CBB3A5B8A617C25 /* SimulatedSpaceView.swift */; };
 		429DB55F30DF9ED8D9FA7EF4 /* InsightsRecordAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7662018B8D5B59719968614 /* InsightsRecordAdapters.swift */; };
 		46142A8EB26F926F63AB5A80 /* AnalysisProvidersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83B9D98383B315145DB010A /* AnalysisProvidersTests.swift */; };
+		4652E5FE8FA559B189C6474C /* PostureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C47D6E27362B0743166CA24 /* PostureStore.swift */; };
 		4760428701A9FF846F467572 /* EnvironmentMeasureFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F9BD648FBBC1B0845D3F5F7 /* EnvironmentMeasureFlowTests.swift */; };
 		4A5B133960462A49DC394D5A /* PostureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676BFAE217447D3F5C14EBE5 /* PostureModels.swift */; };
+		55EECD3D350566605D231748 /* SiriIntentServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A88873E1EA58B681895C2E /* SiriIntentServices.swift */; };
 		5783FCE828258B3A1A87C868 /* CalibrationCollectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */; };
 		61A24B2DADA1216A11898C1C /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C555C051AC7696CCAF25DE5 /* AppRouter.swift */; };
 		655882ABF139D95A8E2394DD /* InsightsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931D6343E2F56DDB71DC01E /* InsightsModels.swift */; };
@@ -34,6 +36,7 @@
 		703066AC18500EBD81E9AC8D /* InsightsStatisticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75862A0E5FDE6C564B135D2 /* InsightsStatisticsTests.swift */; };
 		70C90622CFCAFDD9F523F715 /* PostureStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D20CE43FC96FF4A271F600 /* PostureStateMachine.swift */; };
 		76C8141309BA43A7ADD08CB7 /* AIAnalysisScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE3D1BE858A83565A99D225 /* AIAnalysisScreen.swift */; };
+		779395A1072E25C3BE325900 /* IntentQueryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64BA7733372BB1B051EBCDB /* IntentQueryModels.swift */; };
 		7CF0811DA9159AE9A5C580B9 /* DemoPoseFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F068809D6212BC10256F2981 /* DemoPoseFactory.swift */; };
 		7D09A35B5FEA49C8B638035B /* AnalysisReportProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96621391299505B8A5748469 /* AnalysisReportProviders.swift */; };
 		802623B5A327E68DBAD50BCF /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1D375268A2522DCE6A6006 /* CameraService.swift */; };
@@ -65,6 +68,7 @@
 		ECA774594F6651566105A4A4 /* EnvironmentMeasureViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E79A2CFC63BCCE07A141DD64 /* EnvironmentMeasureViewModel.swift */; };
 		ED6F27B6841AF3702A6FDDED /* MeasurementModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAD48F7EDE2BEBA6E4F06F4 /* MeasurementModels.swift */; };
 		F445E9C7B0DBCBB5F9D85604 /* DemoPoseFactoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 260E60A2A7E18B0D88708332 /* DemoPoseFactoryTests.swift */; };
+		F5FEB89FE60858D50296DC07 /* SiriIntentServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */; };
 		F76E74376E8BF9F6523ABB6C /* MonitoringSessionRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED681F4DFD02BEFB726657EC /* MonitoringSessionRecorderTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -90,6 +94,7 @@
 		05D20CE43FC96FF4A271F600 /* PostureStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureStateMachine.swift; sourceTree = "<group>"; };
 		066D4903A68824FA59E9BDB6 /* MonitoringSessionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoringSessionModels.swift; sourceTree = "<group>"; };
 		0931D6343E2F56DDB71DC01E /* InsightsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsModels.swift; sourceTree = "<group>"; };
+		0C47D6E27362B0743166CA24 /* PostureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureStore.swift; sourceTree = "<group>"; };
 		0C555C051AC7696CCAF25DE5 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		0EF72B9515D3810F225E6380 /* PostureMonitorScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureMonitorScreen.swift; sourceTree = "<group>"; };
 		110A4306904D4EE6F4944DEF /* EnvironmentMeasureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureScreen.swift; sourceTree = "<group>"; };
@@ -115,12 +120,14 @@
 		5F9BD648FBBC1B0845D3F5F7 /* EnvironmentMeasureFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentMeasureFlowTests.swift; sourceTree = "<group>"; };
 		616E0BB3472EA49F9097F28C /* PostureTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PostureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		620E88DA1CBB3A5B8A617C25 /* SimulatedSpaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedSpaceView.swift; sourceTree = "<group>"; };
+		62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntentServiceTests.swift; sourceTree = "<group>"; };
 		676BFAE217447D3F5C14EBE5 /* PostureModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureModels.swift; sourceTree = "<group>"; };
 		69FE11A1FD3BD44E3034F85E /* PostureClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureClassifierTests.swift; sourceTree = "<group>"; };
 		6ECC1E97D73D117606FEF03F /* Posture.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Posture.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		73F625B44159C8E248975018 /* PostureIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureIntents.swift; sourceTree = "<group>"; };
 		7E16C939859568E44D825222 /* CalibrationCollectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationCollectorTests.swift; sourceTree = "<group>"; };
 		80E47D908997867ADDE94F7D /* standard_012.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = standard_012.jpg; sourceTree = "<group>"; };
+		90A88873E1EA58B681895C2E /* SiriIntentServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntentServices.swift; sourceTree = "<group>"; };
 		91A80C849FAD4B2A178A7DEB /* CameraPoseFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPoseFrameSource.swift; sourceTree = "<group>"; };
 		92415B961AED95F7E9762E98 /* MeasurementHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementHistoryView.swift; sourceTree = "<group>"; };
 		96621391299505B8A5748469 /* AnalysisReportProviders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisReportProviders.swift; sourceTree = "<group>"; };
@@ -132,6 +139,7 @@
 		BC97F3D963FDB90A9AB104A7 /* MonitoringHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoringHistoryView.swift; sourceTree = "<group>"; };
 		BD8FC50889694B2B624EF250 /* MeasurementRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementRecord.swift; sourceTree = "<group>"; };
 		BDA4C7783484A24891E1FEEE /* AnalysisScreenUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisScreenUITests.swift; sourceTree = "<group>"; };
+		C64BA7733372BB1B051EBCDB /* IntentQueryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentQueryModels.swift; sourceTree = "<group>"; };
 		CE38482423AFCC7D07D5D106 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		D2D6520362144F5A69C0E491 /* PoseMonitorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseMonitorViewModel.swift; sourceTree = "<group>"; };
 		D7662018B8D5B59719968614 /* InsightsRecordAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsRecordAdapters.swift; sourceTree = "<group>"; };
@@ -176,6 +184,7 @@
 				3836BE02B6BA8C8C068B75BD /* PoseDetectionPipelineTests.swift */,
 				69FE11A1FD3BD44E3034F85E /* PostureClassifierTests.swift */,
 				20D9196C08974AED799823B9 /* PostureStateMachineTests.swift */,
+				62783F187948D467EE4367F4 /* SiriIntentServiceTests.swift */,
 			);
 			path = PostureTests;
 			sourceTree = "<group>";
@@ -260,6 +269,7 @@
 				BD8FC50889694B2B624EF250 /* MeasurementRecord.swift */,
 				066D4903A68824FA59E9BDB6 /* MonitoringSessionModels.swift */,
 				AF593FA46F07353A8819BCB5 /* MonitoringSessionRecorder.swift */,
+				0C47D6E27362B0743166CA24 /* PostureStore.swift */,
 			);
 			path = Persistence;
 			sourceTree = "<group>";
@@ -286,6 +296,7 @@
 			isa = PBXGroup;
 			children = (
 				73F625B44159C8E248975018 /* PostureIntents.swift */,
+				90A88873E1EA58B681895C2E /* SiriIntentServices.swift */,
 			);
 			path = Siri;
 			sourceTree = "<group>";
@@ -305,6 +316,7 @@
 				EC09EBACB201712DC378703C /* CalibrationCollector.swift */,
 				F068809D6212BC10256F2981 /* DemoPoseFactory.swift */,
 				0931D6343E2F56DDB71DC01E /* InsightsModels.swift */,
+				C64BA7733372BB1B051EBCDB /* IntentQueryModels.swift */,
 				1AAD48F7EDE2BEBA6E4F06F4 /* MeasurementModels.swift */,
 				2E04CAF10FE02A73B3EC5827 /* PoseFrame.swift */,
 				02FFC5B73CE1C9284CA097C0 /* PostureClassifier.swift */,
@@ -494,6 +506,7 @@
 				ECA774594F6651566105A4A4 /* EnvironmentMeasureViewModel.swift in Sources */,
 				655882ABF139D95A8E2394DD /* InsightsModels.swift in Sources */,
 				429DB55F30DF9ED8D9FA7EF4 /* InsightsRecordAdapters.swift in Sources */,
+				779395A1072E25C3BE325900 /* IntentQueryModels.swift in Sources */,
 				30A811626FE2915B1D821206 /* KeychainStore.swift in Sources */,
 				C370E616D77A4BCFAD8816F5 /* MeasurementHistoryView.swift in Sources */,
 				ED6F27B6841AF3702A6FDDED /* MeasurementModels.swift in Sources */,
@@ -512,10 +525,12 @@
 				4A5B133960462A49DC394D5A /* PostureModels.swift in Sources */,
 				2088B02DD0F4A421C9DA2A10 /* PostureMonitorScreen.swift in Sources */,
 				70C90622CFCAFDD9F523F715 /* PostureStateMachine.swift in Sources */,
+				4652E5FE8FA559B189C6474C /* PostureStore.swift in Sources */,
 				196D195AE82DB19DE934E247 /* RootView.swift in Sources */,
 				8577EF90B5D6D8BB12361DBA /* SettingsScreen.swift in Sources */,
 				B1A976BB3E46C53957D10001 /* SharedDefaults.swift in Sources */,
 				413C2E785EDB67A5C16B9617 /* SimulatedSpaceView.swift in Sources */,
+				55EECD3D350566605D231748 /* SiriIntentServices.swift in Sources */,
 				C96BDE4F6D0D70860AA8F090 /* SpeechReminder.swift in Sources */,
 				9E02752BC653D20DDAE22607 /* VideoPoseProcessor.swift in Sources */,
 			);
@@ -545,6 +560,7 @@
 				CDB9C8FCAAD7E8314F04D134 /* PoseDetectionPipelineTests.swift in Sources */,
 				E55C42A98F771CA34826D3EE /* PostureClassifierTests.swift in Sources */,
 				DA2A2CF2182E2D3455D51156 /* PostureStateMachineTests.swift in Sources */,
+				F5FEB89FE60858D50296DC07 /* SiriIntentServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
