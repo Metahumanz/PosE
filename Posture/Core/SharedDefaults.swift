@@ -8,6 +8,7 @@ enum SharedDefaults {
         static let latestSnapshot = "posture.latestSnapshot"
         static let latestMeasurementMeters = "posture.latestMeasurementMeters"
         static let calibration = "posture.calibration"
+        static let calibrationContextID = "posture.calibrationContextID"
         static let reminderPhraseStyle = "posture.reminderPhraseStyle"
         static let analysisModelSource = "posture.analysisModelSource"
         static let cloudBaseURL = "posture.cloudBaseURL"
@@ -73,6 +74,18 @@ enum SharedDefaults {
                 defaults.set(data, forKey: Key.calibration)
             } else {
                 defaults.removeObject(forKey: Key.calibration)
+            }
+        }
+    }
+
+    /// 当前校准所属的输入上下文（具体场景 / 合成骨架 / 摄像头），用于防止跨人物或机位复用校准结果。
+    static var calibrationContextID: String? {
+        get { defaults.string(forKey: Key.calibrationContextID) }
+        set {
+            if let newValue {
+                defaults.set(newValue, forKey: Key.calibrationContextID)
+            } else {
+                defaults.removeObject(forKey: Key.calibrationContextID)
             }
         }
     }

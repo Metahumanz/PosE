@@ -101,6 +101,8 @@ final class PoseMonitorViewModel {
             }
         }
 
+        prepareCalibrationForCurrentContext()
+
         let newSource: PoseFrameSource
         do {
             newSource = try makeSource(for: input)
@@ -167,6 +169,7 @@ final class PoseMonitorViewModel {
         let wasRunning = isRunning
         stop()
         input = newInput
+        prepareCalibrationForCurrentContext()
         if wasRunning {
             await start(modelContext: modelContext)
         }
@@ -181,6 +184,7 @@ final class PoseMonitorViewModel {
         let wasRunning = isRunning
         stop()
         replayScene = scene
+        prepareCalibrationForCurrentContext()
         if wasRunning {
             await start(modelContext: modelContext)
         }
@@ -203,6 +207,25 @@ final class PoseMonitorViewModel {
         calibrationProgress = collector.progress
         stateMachine.reset()
         state = .noPerson
+    }
+
+    /// 校准上下文：不同回放场景（不同人物/机位）、合成骨架与摄像头互不复用校准结果。
+    static func calibrationContextID(for input: MonitorInput, replaySceneID: String) -> String {
+        switch input {
+        case .sceneReplay: "scene:\(replaySceneID)"
+        case .demo: "demo"
+        case .camera: "camera"
+        }
+    }
+
+    private func prepareCalibrationForCurrentContext() {
+        let contextID = Self.calibrationContextID(for: input, replaySceneID: replayScene.id)
+        if settings.calibration.isCalibrated, SharedDefaults.calibrationContextID != contextID {
+            settings.clearCalibration()
+        }
+        if SharedDefaults.calibrationContextID != contextID {
+            SharedDefaults.calibrationContextID = contextID
+        }
     }
 
     private func makeSource(for input: MonitorInput) throws -> PoseFrameSource {
@@ -303,6 +326,7 @@ final class PoseMonitorViewModel {
             return
         }
         settings.setCalibration(calibration)
+        SharedDefaults.calibrationContextID = Self.calibrationContextID(for: input, replaySceneID: replayScene.id)
         isCalibrating = false
         collector.reset()
         calibrationProgress = collector.progress

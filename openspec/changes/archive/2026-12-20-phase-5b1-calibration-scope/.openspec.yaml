@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-20
+goal: Phase 5B.1 素材检查与同场景校准隔离：Pexels #9883925/#5271737 经正式 Vision 验证不适合作为办公场景；回放校准绑定场景/输入上下文，不跨人物或机位复用
+affected_areas:
+  - posture-monitoring
+  - ios-app
