@@ -104,6 +104,45 @@ SwiftData Schema 与存储路径、UserDefaults Key、Keychain Service/Account�
 
 ## 6. 快速构建与运行
 
+### 推荐运行方式（无需重新生成工程）
+
+本项目已经提交完整 Xcode 工程文件。
+
+1. 解压课程提交包。
+2. 打开源码目录中的 Posture.xcodeproj。
+3. 选择 Posture Scheme。
+4. 选择本机可用的 iOS 27 模拟器。
+5. 使用 Xcode 的 Run 功能完成构建与运行。
+
+正式应用显示名称为 PosE，内部工程、Scheme 与构建产物仍使用 Posture。
+
+建议使用 Xcode 27.3 或具备相应 SDK 接口的兼容版本，工程最低部署版本为 iOS 27.0。
+
+普通课程运行及功能演示无需重新执行 XcodeGen，也无需安装 OpenSpec CLI。
+
+XcodeGen 仅在需要重新生成工程时使用，OpenSpec CLI 仅用于规格管理与校验。
+
+本项目的模拟器主要演示流程无需配置真实 API Key。
+
+### 通用命令行构建示例
+
+在源码根目录执行：
+
+```bash
+xcodebuild -project Posture.xcodeproj \
+  -scheme Posture \
+  -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/PosEDerivedData \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+该示例用于验证模拟器工程构建，不代表已经启动模拟器或完成真机安装。
+
+### 开发环境专用命令
+
+> 以下 XcodeGen 路径、项目目录及模拟器 UDID 为原开发环境示例。其他环境使用时应替换为本机实际路径和可用模拟器标识。
+
 ```bash
 cd ~/codework/Posture
 
@@ -238,11 +277,11 @@ openspec validate --all --strict
    - **Base URL**（如 `https://api.deepseek.com/v1`，自动补全 `/chat/completions`）；
    - **模型名称**（如 `deepseek-chat`）；
    - **API Key**。
-4. 当前界面**没有单独的“保存”按钮**：配置通过界面绑定直接生效，API Key 写入本机钥匙串；界面显示“API Key 状态：已保存到钥匙串”仅表示本机存储状态，不代表真实第三方 API 联调成功。若配置不完整或格式无效，界面显示橙色校验提示。
+4. 当前界面**没有单独的“保存”按钮**：配置字段通过界面绑定直接生效，应用会尝试将 API Key 保存到本机 Keychain。当前界面的“已保存到钥匙串”提示依据配置字段状态显示，尚未完整反映底层写入失败情况，因此不能单独作为 Keychain 写入成功或第三方 API 联调成功的证据。若配置不完整或格式无效，界面显示橙色校验提示。
 5. 前往底部 **分析** 页，在存在对应来源（真实或模拟）的统计或测量数据时，点击生成分析报告入口请求报告；未配置或配置无效时生成入口给出阻塞/错误提示。
 
 - 本仓库与文档不保存任何真实 API Key；本轮未索取、读取、上传或使用真实 API Key，也未发起真实云端请求。
-- 已知非阻塞建议：独立复核已确认 S6 的 Keychain 原地更新已完成，但设置页尚未完整反馈底层写入失败；本轮按要求不修改业务逻辑，也不扩大验证范围或把配置字段显示当作联调成功证据。
+- S6 状态说明：S6 已完成 Keychain 原地更新及底层操作结果检查，设置页尚未完整反馈底层写入失败，作为已知非阻塞限制保留；本轮不修改相关业务逻辑，也不扩大验证范围或把配置字段显示当作联调成功证据。
 
 ---
 
@@ -375,15 +414,17 @@ docs/                              阶段报告与最终交付文档
 | 文件 | 内容 | 来源 |
 | --- | --- | --- |
 | `01-home-pose-icon.png` | PosE 桌面图标与显示名称 | 本轮 2026-12-20 模拟器实拍（覆盖安装后） |
-| `02-office-partial-uncalibrated.png` | 默认办公场景局部人体评估（未校准） | 复用 `docs/phase-5b.2/screenshots/01-office-partial-uncalibrated.png`（界面与当前一致，无旧品牌名） |
-| `03-office-partial-calibrated.png` | 仅头颈校准完成状态 | 复用 `docs/phase-5b.2/screenshots/04-office-partial-calibrated.png`（界面与当前一致，无旧品牌名） |
-| `04-replay-slouch-confirmed.png` | “瘫坐后仰”确认异常与语音提醒状态 | 复用 `docs/phase-5b/screenshots/03-replay-slouch-confirmed.png`（界面与当前一致，无旧品牌名） |
-| `05-monitoring-history.png` | 监测历史与来源标注 | 复用 `docs/phase-5b/screenshots/09-monitoring-history.png`（界面与当前一致，无旧品牌名） |
-| `06-photo-space-measure.png` | 照片模拟空间测量结果 | 复用 `docs/phase-5b/screenshots/06-photo-space-measure-result.png`（界面与当前一致，无旧品牌名） |
-| `07-measure-history-detail.png` | 测量历史详情 | 复用 `docs/phase-5a/screenshots/13-measure-history-detail.png`（详情页布局与当前一致，无旧品牌名） |
+| `02-office-partial-uncalibrated.png` | 默认办公场景局部人体评估（未校准） | 复用 `docs/phase-5b.2/screenshots/01-office-partial-uncalibrated.png`（界面主体与当前一致，无旧品牌名） |
+| `03-office-partial-calibrated.png` | 仅头颈校准完成状态 | 复用 `docs/phase-5b.2/screenshots/04-office-partial-calibrated.png`（界面主体与当前一致，无旧品牌名） |
+| `04-replay-slouch-confirmed.png` | “瘫坐后仰”确认异常与语音提醒状态 | 复用 `docs/phase-5b/screenshots/03-replay-slouch-confirmed.png`（界面主体与当前一致，无旧品牌名） |
+| `05-monitoring-history.png` | 监测历史与来源标注 | 复用 `docs/phase-5b/screenshots/09-monitoring-history.png`（界面主体与当前一致，无旧品牌名） |
+| `06-photo-space-measure.png` | 照片模拟空间测量结果 | 复用 `docs/phase-5b/screenshots/06-photo-space-measure-result.png`（界面主体与当前一致，无旧品牌名） |
+| `07-measure-history-detail.png` | 测量历史详情 | 复用 Phase 5A 历史截图 `docs/phase-5a/screenshots/13-measure-history-detail.png`，测量详情布局与主要信息保持一致。当前版本已将来源文案由“模拟空间数据源（模拟点）”更新为“照片模拟空间（模拟测点）”，以实际运行界面为准。 |
 | `08-analysis-simulated-today.png` | 智能分析模拟记录今日统计与 Swift Charts | 本轮 2026-12-20 模拟器实拍 |
 | `09-analysis-simulated-7days.png` | 智能分析模拟记录近七日统计 | 本轮 2026-12-20 模拟器实拍 |
 | `10-settings-siri-pose.png` | 设置页与 Siri 快捷指令 PosE 文案 | 本轮 2026-12-20 模拟器实拍 |
+
+> 截图来源说明：本轮新截图来自覆盖安装后的模拟器实拍；复用截图来自对应阶段验收记录，主要布局与信息与当前界面基本一致且不包含旧品牌名。其中第 07 张存在上述来源文案差异，其余页面以实际运行界面为准。
 
 ### 12.4 历史阶段报告与截图
 
@@ -410,7 +451,7 @@ docs/                              阶段报告与最终交付文档
 - **Phase 5B.1**：完成 Pexels 素材检查与同场景校准隔离；实测 #9883925 与 #5271737 最初无法通过正式分类器/校准，按“不调阈值、不伪造、不拼接”原则记录；补齐回放校准上下文隔离（同场景保留，切换场景/输入源清除）。
 - **Phase 5B.2**：完成办公场景部分人体可见性适配：头颈/躯干可用性解耦、髋部遮挡时肩宽通用尺度估算、仅头颈校准与“未评估”显示、完整人体原公式/阈值与时间去抖保持；Pexels #5271737 接入默认场景“办公桌笔记本”，#9883925 仅记录背侧边界。
 - **最终收尾**：修复校准结束瞬间短暂“未检测到人体”；核对 Xcode 27.3 / SDK 27.3 / 模拟器 iOS 27.0；接入 7 个 `ToolIntent`；完成最终构建、回归测试与交付文档。
-- **独立审查缺陷修复（`ce56a39`）**：M1–M5 与 S1–S8 全部修复并测试，包括摄像头无人帧与检测异常区分、AI 报告异步版本隔离、校准连续样本/暂停计时/异常收尾、监测会话保存结果反馈、异常收尾与恢复语音区分、确认异常次数文案、快照来源标记、统一 3–5 条建议校验、Keychain 原地更新、统一头点几何校验、完整 PoseMon Apache 2.0 许可证与路径修正；48 项独立隔离回归测试通过，功能正式冻结。
+- **独立审查缺陷修复（`ce56a39`）**：M1–M5 已全部修复并通过验证，建议项已完成主要处理。S6 已完成 Keychain 原地更新及底层操作结果检查，设置页尚未完整反馈底层写入失败，作为已知非阻塞限制保留。具体包括摄像头无人帧与检测异常区分、AI 报告异步版本隔离、校准连续样本/暂停计时/异常收尾、监测会话保存结果反馈、异常收尾与恢复语音区分、确认异常次数文案、快照来源标记、统一 3–5 条建议校验、Keychain 原地更新、统一头点几何校验、完整 PoseMon Apache 2.0 许可证与路径修正；48 项独立隔离回归测试通过，功能正式冻结。
 - **最终品牌与交付（本轮）**：`CFBundleDisplayName = PosE` 与 `project.yml`/`Info.plist` 同步；更新设置页 Siri 示例与 IntentDescription 的用户可见 PosE 品牌；接入本轮原创 1024×1024 无 alpha 正式 App Icon；更新 README、最终交付说明、App Icon 设计说明与最终品牌截图；完成构建、测试目标、元数据、OpenSpec 严格校验与基础回归验证；内部工程名 `Posture`、Bundle Identifier、签名与数据容器相关配置保持不变。
 
 完整逐阶段技术决策与历史验证输出保留在 `openspec/project.md` 及 `docs/phase-*` 各阶段报告中，未删除任何历史开发记录。
