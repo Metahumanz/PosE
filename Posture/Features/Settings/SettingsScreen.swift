@@ -85,10 +85,10 @@ struct SettingsScreen: View {
                 }
 
                 Section("Siri 快捷指令") {
-                    Label("“用 Posture 开始监测坐姿”", systemImage: "camera.viewfinder")
-                    Label("“用 Posture 查询坐姿状态”", systemImage: "figure.seated.side")
-                    Label("“用 Posture 设置坐姿提醒间隔”", systemImage: "bell.badge")
-                    Text("也可以直接在 Siri 中对 Posture 说出上述指令。")
+                    Label("“用 PosE 开始监测坐姿”", systemImage: "camera.viewfinder")
+                    Label("“用 PosE 查询坐姿状态”", systemImage: "figure.seated.side")
+                    Label("“用 PosE 设置坐姿提醒间隔”", systemImage: "bell.badge")
+                    Text("也可以直接在 Siri 中对 PosE 说出上述指令。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

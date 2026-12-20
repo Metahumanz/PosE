@@ -10,7 +10,7 @@ import Foundation
 
 struct StartMonitoringIntent: AppIntent {
     static let title: LocalizedStringResource = "开始坐姿监测"
-    static let description = IntentDescription("打开 Posture 并进入姿态监测页面，按当前输入源开始坐姿监测；使用摄像头时会请求权限并衔接现有校准、提醒与会话记录流程。")
+    static let description = IntentDescription("打开 PosE 并进入姿态监测页面，按当前输入源开始坐姿监测；使用摄像头时会请求权限并衔接现有校准、提醒与会话记录流程。")
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -23,7 +23,7 @@ struct StartMonitoringIntent: AppIntent {
 
 struct StopMonitoringIntent: AppIntent {
     static let title: LocalizedStringResource = "结束坐姿监测"
-    static let description = IntentDescription("打开 Posture 并结束当前正在进行的坐姿监测会话，本次会话的统计与异常片段会按现有流程保存到本机。")
+    static let description = IntentDescription("打开 PosE 并结束当前正在进行的坐姿监测会话，本次会话的统计与异常片段会按现有流程保存到本机。")
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -175,7 +175,7 @@ struct SetVoiceReminderIntent: AppIntent {
 
 struct OpenEnvironmentMeasureIntent: AppIntent {
     static let title: LocalizedStringResource = "打开 AR 环境测量"
-    static let description = IntentDescription("打开 Posture 并进入环境测量页面；支持 ARKit 的真机默认进入 AR 测量，模拟器或不支持 ARKit 的环境显示并标识模拟空间数据源。")
+    static let description = IntentDescription("打开 PosE 并进入环境测量页面；支持 ARKit 的真机默认进入 AR 测量，模拟器或不支持 ARKit 的环境显示并标识模拟空间数据源。")
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {

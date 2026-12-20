@@ -13,7 +13,7 @@ PoseMon 素材许可与适用范围
 
 许可证全文：
 - Apache License 2.0 完整文本见同目录 `PoseMon-LICENSE-Apache-2.0.txt`。
-- 本项目《Posture》自身不因使用该素材而改变自身许可证选择；本文件仅说明上述素材的许可与归属。
+- 本项目 PosE（内部工程名 Posture）自身不因使用该素材而改变自身许可证选择；本文件仅说明上述素材的许可与归属。
 
 素材处理与用途：
 - standard_012.jpg 与 forwardhead_010.jpg 已等比缩小至最长边 1024px，未修改画面内容；

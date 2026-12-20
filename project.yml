@@ -27,7 +27,7 @@ targets:
     info:
       path: Posture/Info.plist
       properties:
-        CFBundleDisplayName: Posture
+        CFBundleDisplayName: PosE
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
